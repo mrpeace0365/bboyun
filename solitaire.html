@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Solitaire</title>
+<style>
+  :root{
+    --felt:#1e6b3f; --felt-dark:#14502e; --text:#eaf5ee;
+    --btn:#2a8a52; --btn-h:#33a061; --red:#c62828; --black:#1b1b1b; --hint:#ffd54a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:radial-gradient(ellipse at center,var(--felt) 0%,var(--felt-dark) 100%) fixed;
+    color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    user-select:none;-webkit-user-select:none;overflow-x:hidden;
+  }
+  header{
+    display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;
+    padding:8px 12px;background:rgba(0,0,0,.25);
+  }
+  h1{font-size:18px;margin:0;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
+  .home{background:var(--btn);color:#fff;border-radius:8px;padding:3px 10px;text-decoration:none;font-size:18px}
+  .home:hover{background:var(--btn-h)}
+  .controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  button,select{
+    background:var(--btn);color:#fff;border:0;border-radius:8px;padding:7px 12px;
+    font-size:14px;cursor:pointer;font-family:inherit;
+  }
+  button:hover,select:hover{background:var(--btn-h)}
+  button:disabled{opacity:.45;cursor:default}
+  .stats{display:flex;gap:14px;font-size:14px;font-variant-numeric:tabular-nums}
+  .stats b{font-weight:600}
+  #autoBtn{background:#d79b1e;display:none}
+  #autoBtn.show{display:inline-block}
+  #hintBtn{background:#b8860b}
+  #hintBtn:hover{background:#cc9a1a}
+
+  #wrap{max-width:920px;margin:0 auto;padding:0 8px}
+  #board{position:relative;width:100%;touch-action:none;margin-top:6px}
+
+  .slot{
+    position:absolute;border-radius:calc(var(--cw)*.08);
+    border:2px solid rgba(255,255,255,.22);background:rgba(0,0,0,.08);
+    display:flex;align-items:center;justify-content:center;
+    color:rgba(255,255,255,.25);font-size:calc(var(--cw)*.42);
+  }
+  .slot.stock{cursor:pointer}
+  .slot.stock::after{content:"↻";font-size:calc(var(--cw)*.5)}
+
+  .card{
+    position:absolute;border-radius:calc(var(--cw)*.08);
+    transition:left .18s ease,top .18s ease;
+    box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer;
+  }
+  .card.dragging{transition:none;box-shadow:0 8px 18px rgba(0,0,0,.45)}
+  .card .face,.card .back{position:absolute;inset:0;border-radius:inherit}
+  .card .face{background:#fff;border:1px solid #bbb;display:none}
+  .card.up .face{display:block}
+  .card.up .back{display:none}
+  .card .back{
+    border:2px solid #fff;
+    background:
+      repeating-linear-gradient(45deg,rgba(255,255,255,.12) 0 4px,transparent 4px 8px),
+      linear-gradient(135deg,#1f4fa0,#173a78);
+  }
+  .card.red .face{color:var(--red)}
+  .card.black .face{color:var(--black)}
+  .corner{
+    position:absolute;line-height:.95;text-align:center;font-weight:700;
+    font-size:calc(var(--cw)*.2);
+  }
+  .corner span{display:block;font-size:calc(var(--cw)*.18)}
+  .tl{top:calc(var(--cw)*.05);left:calc(var(--cw)*.07)}
+  .br{bottom:calc(var(--cw)*.05);right:calc(var(--cw)*.07);transform:rotate(180deg)}
+  .center{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:calc(var(--cw)*.5);
+  }
+  .center.court{font-size:calc(var(--cw)*.42);font-weight:700;font-family:Georgia,serif}
+  .shake{animation:shake .3s}
+  @keyframes shake{25%{translate:-4px 0}50%{translate:4px 0}75%{translate:-2px 0}}
+
+  /* hint highlight */
+  .hint{animation:hintPulse .5s ease-in-out 3 alternate}
+  .slot.hint{border-color:var(--hint)}
+  @keyframes hintPulse{
+    from{box-shadow:0 0 0 2px var(--hint),0 0 6px var(--hint)}
+    to{box-shadow:0 0 0 4px var(--hint),0 0 20px var(--hint)}
+  }
+
+  #toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);
+    background:rgba(0,0,0,.8);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:10000;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  #fx{position:fixed;inset:0;z-index:9000;display:none;cursor:pointer}
+  #fx.show{display:block}
+  #fxHint{
+    position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9001;display:none;
+    background:rgba(0,0,0,.55);padding:6px 14px;border-radius:8px;font-size:13px;pointer-events:none;
+  }
+  #fx.show + #fxHint{display:block}
+
+  .modal{
+    position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;
+    align-items:center;justify-content:center;z-index:9999;padding:16px;
+  }
+  .modal.show{display:flex}
+  .panel{
+    background:#fff;color:#1b1b1b;border-radius:14px;padding:22px 24px;text-align:center;
+    max-width:380px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4);
+  }
+  .panel h2{margin:0 0 6px;font-size:24px}
+  .panel p{margin:4px 0 14px;color:#444}
+  .panel .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .panel .ghost{background:#e7ece9;color:#1b1b1b}
+  .panel .ghost:hover{background:#d6ddd9}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .tile{background:#f2f6f3;border-radius:10px;padding:10px 4px}
+  .tile .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+  .tile .k{font-size:11px;color:#666;margin-top:2px}
+  .badge{display:inline-block;background:#ffd54a;color:#5a4300;border-radius:999px;
+    padding:3px 10px;font-size:12px;font-weight:700;margin:2px}
+  .hintline{text-align:center;font-size:12px;opacity:.7;padding:6px 0 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="index.html" class="home" title="Oyun Salonu">⌂</a> ♠ Solitaire</h1>
+  <div class="stats">
+    <div>Hamle: <b id="moves">0</b></div>
+    <div>Süre: <b id="time">00:00</b></div>
+  </div>
+  <div class="controls">
+    <select id="drawSel" title="Çekiş modu">
+      <option value="1">1 kart çek</option>
+      <option value="3">3 kart çek</option>
+    </select>
+    <button id="hintBtn">💡 İpucu</button>
+    <button id="undoBtn">↶ Geri Al</button>
+    <button id="statsBtn">📊</button>
+    <button id="newBtn">Yeni Oyun</button>
+    <button id="autoBtn">⚡ Otomatik Bitir</button>
+  </div>
+</header>
+
+<div id="wrap">
+  <div id="board"></div>
+  <div class="hintline">Sürükle-bırak ya da dokun · H: ipucu · Ctrl+Z: geri al · N: yeni oyun · Oyun otomatik kaydedilir</div>
+</div>
+
+<canvas id="fx"></canvas>
+<div id="fxHint">Geçmek için tıkla</div>
+
+<div id="winModal" class="modal">
+  <div class="panel">
+    <h2>🎉 Tebrikler!</h2>
+    <p id="winText"></p>
+    <div id="winBadges"></div>
+    <div id="winGrid" class="grid"></div>
+    <div class="row">
+      <button class="ghost" id="winClose">Kapat</button>
+      <button id="againBtn">Yeni Oyun</button>
+    </div>
+  </div>
+</div>
+
+<div id="statsModal" class="modal">
+  <div class="panel">
+    <h2>📊 İstatistikler</h2>
+    <div id="statsGrid" class="grid"></div>
+    <div class="row">
+      <button class="ghost" id="statsReset">Sıfırla</button>
+      <button id="statsClose">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Ana menüdeki "kim ne oynuyor" listesi için (internet yoksa oyun yine çalışır) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="platform.js"></script>
+<script>
+const SUITS = ['♠','♥','♦','♣'];
+const RANKS = ['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const isRed = c => c.s === 1 || c.s === 2;
+const GAME_KEY = 'solitaire_game_v1', STATS_KEY = 'solitaire_stats_v1';
+
+const board = document.getElementById('board');
+const els = new Map();
+let S, history = [], drawN = 1, moves = 0, seconds = 0, timer = null, won = false;
+let gameStarted = false, autoRunning = false, hintIdx = 0;
+let L = {}, tabTops = [];
+
+/* ---------- Storage (safe) ---------- */
+function load(key){ try{ return JSON.parse(localStorage.getItem(key)); }catch(_){ return null; } }
+function store(key, v){ try{ localStorage.setItem(key, JSON.stringify(v)); }catch(_){} }
+
+const defaultStats = () => ({played:0, won:0, streak:0, bestStreak:0, bestTime:null, bestMoves:null, totalTime:0});
+let stats = Object.assign(defaultStats(), load(STATS_KEY) || {});
+const saveStats = () => store(STATS_KEY, stats);
+
+function saveGame(){
+  store(GAME_KEY, {S, moves, seconds, drawN, won, gameStarted, history: history.slice(-150)});
+}
+
+/* ---------- Game setup ---------- */
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function newGame(){
+  stopFx();
+  if(gameStarted && !won){ stats.streak = 0; saveStats(); }   // abandoned game breaks streak
+  const deck = [];
+  for(let s=0;s<4;s++) for(let r=1;r<=13;r++) deck.push({id:s*13+r, s, r, up:false});
+  shuffle(deck);
+  S = {stock:[], waste:[], found:[[],[],[],[]], tab:[[],[],[],[],[],[],[]]};
+  for(let i=0;i<7;i++){
+    for(let j=0;j<=i;j++){ const c = deck.pop(); c.up = (j===i); S.tab[i].push(c); }
+  }
+  S.stock = deck;
+  history = []; moves = 0; seconds = 0; won = false; autoRunning = false; gameStarted = false; hintIdx = 0;
+  stopTimer(); updateStats();
+  document.querySelectorAll('.modal').forEach(m => m.classList.remove('show'));
+  render(); saveGame();
+}
+function restoreGame(){
+  const g = load(GAME_KEY);
+  if(!g || !g.S || g.won) return false;
+  S = g.S; moves = g.moves||0; seconds = g.seconds||0; drawN = g.drawN||1;
+  gameStarted = !!g.gameStarted; history = g.history || []; won = false;
+  document.getElementById('drawSel').value = String(drawN);
+  updateStats(); render();
+  if(gameStarted) startTimer();
+  return true;
+}
+
+/* ---------- Timer & stats display ---------- */
+function startTimer(){
+  if(timer || won) return;
+  timer = setInterval(()=>{ seconds++; updateStats(); if(seconds % 5 === 0) saveGame(); }, 1000);
+}
+function stopTimer(){ clearInterval(timer); timer = null; }
+function fmt(t){ return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); }
+function updateStats(){
+  document.getElementById('moves').textContent = moves;
+  document.getElementById('time').textContent = fmt(seconds);
+  document.getElementById('undoBtn').disabled = history.length === 0;
+}
+function markStarted(){
+  if(gameStarted) return;
+  gameStarted = true; stats.played++; saveStats();
+}
+
+/* ---------- Undo ---------- */
+function snapshot(){
+  history.push(JSON.stringify({S, moves}));
+  if(history.length > 1000) history.shift();
+}
+function undo(){
+  if(!history.length || autoRunning || won) return;
+  const o = JSON.parse(history.pop());
+  S = o.S; moves = o.moves; hintIdx = 0;
+  render(); updateStats(); saveGame();
+}
+
+/* ---------- Rules ---------- */
+function getPile(p){
+  if(p.type==='tab') return S.tab[p.i];
+  if(p.type==='found') return S.found[p.i];
+  if(p.type==='waste') return S.waste;
+  return S.stock;
+}
+function canFound(card, fi){
+  const f = S.found[fi];
+  if(!f.length) return card.r === 1;
+  const t = f[f.length-1];
+  return t.s === card.s && card.r === t.r + 1;
+}
+function canTab(card, ti){
+  const t = S.tab[ti];
+  if(!t.length) return card.r === 13;
+  const top = t[t.length-1];
+  return top.up && isRed(top) !== isRed(card) && card.r === top.r - 1;
+}
+function legal(src, idx, dst){
+  const cards = getPile(src).slice(idx);
+  if(dst.type==='found') return cards.length===1 && canFound(cards[0], dst.i);
+  if(dst.type==='tab') return !(src.type==='tab' && src.i===dst.i) && canTab(cards[0], dst.i);
+  return false;
+}
+function doMove(src, idx, dst, record=true){
+  if(record) snapshot();
+  const from = getPile(src);
+  const cards = from.splice(idx);
+  getPile(dst).push(...cards);
+  if(src.type==='tab' && from.length && !from[from.length-1].up) from[from.length-1].up = true;
+  moves++; hintIdx = 0; markStarted(); startTimer(); updateStats(); render(); saveGame(); checkWin();
+}
+function drawStock(){
+  if(autoRunning || won) return;
+  if(!S.stock.length){
+    if(!S.waste.length) return;
+    snapshot();
+    S.stock = S.waste.reverse().map(c => (c.up=false, c));
+    S.waste = [];
+  } else {
+    snapshot();
+    const n = Math.min(drawN, S.stock.length);
+    for(let k=0;k<n;k++){ const c = S.stock.pop(); c.up = true; S.waste.push(c); }
+  }
+  moves++; hintIdx = 0; markStarted(); startTimer(); updateStats(); render(); saveGame();
+}
+function autoMove(src, idx){
+  const pile = getPile(src);
+  const cards = pile.slice(idx);
+  const c = cards[0];
+  if(cards.length===1 && src.type!=='found'){
+    for(let fi=0;fi<4;fi++) if(canFound(c, fi)){ doMove(src, idx, {type:'found', i:fi}); return true; }
+  }
+  const order = [...Array(7).keys()].sort((a,b)=> (S.tab[a].length===0) - (S.tab[b].length===0));
+  for(const ti of order){
+    if(src.type==='tab' && src.i===ti) continue;
+    if(!S.tab[ti].length && src.type==='tab' && idx===0) continue;
+    if(canTab(c, ti)){ doMove(src, idx, {type:'tab', i:ti}); return true; }
+  }
+  return false;
+}
+
+/* ---------- Hints ---------- */
+function findHints(){
+  const srcs = [];
+  if(S.waste.length) srcs.push({src:{type:'waste'}, idx:S.waste.length-1});
+  S.tab.forEach((t, ti) => t.forEach((c, idx) => { if(c.up) srcs.push({src:{type:'tab', i:ti}, idx}); }));
+  const hints = [];
+  for(const m of srcs){
+    const pile = getPile(m.src);
+    if(m.idx === pile.length-1){
+      for(let fi=0;fi<4;fi++) if(canFound(pile[m.idx], fi)){
+        // moving an ace/two from tableau that reveals a card is best
+        hints.push({...m, dst:{type:'found', i:fi}, pri: 4}); break;
+      }
+    }
+    for(let ti=0;ti<7;ti++){
+      const dst = {type:'tab', i:ti};
+      if(!legal(m.src, m.idx, dst)) continue;
+      let pri = 1;
+      if(m.src.type==='tab'){
+        if(m.idx===0 && !S.tab[ti].length) continue;            // K from empty col to empty col
+        if(m.idx>0 && pile[m.idx-1].up) continue;               // just shuffling a run
+        pri = (m.idx>0) ? 3 : 2;                                 // reveals a card / frees a column
+      }
+      hints.push({...m, dst, pri});
+    }
+  }
+  hints.sort((a,b) => b.pri - a.pri);
+  if(S.stock.length || S.waste.length) hints.push({stock:true});
+  return hints;
+}
+function targetEl(dst){
+  const pile = getPile(dst);
+  if(pile.length) return els.get(pile[pile.length-1].id);
+  return board.querySelector(`[data-slot="${dst.type}-${dst.i}"]`);
+}
+function flash(list){
+  list.forEach(el => { if(!el) return; el.classList.remove('hint'); void el.offsetWidth; el.classList.add('hint'); });
+  setTimeout(()=> list.forEach(el => el && el.classList.remove('hint')), 1600);
+}
+function showHint(){
+  if(autoRunning || won) return;
+  const hints = findHints();
+  if(!hints.length){ toast('Yapılabilecek hamle kalmadı 😕 Yeni oyun dene.'); return; }
+  const h = hints[hintIdx % hints.length]; hintIdx++;
+  if(h.stock){
+    const top = S.stock.length ? els.get(S.stock[S.stock.length-1].id) : board.querySelector('[data-slot="stock"]');
+    flash([top]);
+    if(hints.length === 1) toast(S.stock.length ? 'Desteden kart çek' : 'Desteyi çevir');
+    return;
+  }
+  const group = getPile(h.src).slice(h.idx).map(c => els.get(c.id));
+  flash([...group, targetEl(h.dst)]);
+}
+let toastT;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ---------- Win ---------- */
+function checkWin(){
+  if(!S.found.every(f => f.length===13)) return;
+  won = true; stopTimer();
+  document.getElementById('autoBtn').classList.remove('show');
+  const badges = [];
+  stats.won++; stats.streak++; stats.totalTime += seconds;
+  if(stats.streak > stats.bestStreak) stats.bestStreak = stats.streak;
+  if(stats.bestTime === null || seconds < stats.bestTime){ stats.bestTime = seconds; badges.push('⏱ Yeni en iyi süre!'); }
+  if(stats.bestMoves === null || moves < stats.bestMoves){ stats.bestMoves = moves; badges.push('🎯 En az hamle rekoru!'); }
+  saveStats(); saveGame();
+  document.getElementById('winText').textContent = `Süre: ${fmt(seconds)} · Hamle: ${moves}`;
+  document.getElementById('winBadges').innerHTML = badges.map(b => `<span class="badge">${b}</span>`).join('');
+  document.getElementById('winGrid').innerHTML = statTiles();
+  setTimeout(startFx, 350);
+}
+function canAutoFinish(){
+  return !won && !S.stock.length && !S.waste.length && S.tab.every(t => t.every(c => c.up));
+}
+function autoFinish(){
+  if(autoRunning) return;
+  autoRunning = true; snapshot();
+  const step = () => {
+    if(won){ autoRunning = false; return; }
+    for(let ti=0;ti<7;ti++){
+      const t = S.tab[ti]; if(!t.length) continue;
+      const c = t[t.length-1];
+      for(let fi=0;fi<4;fi++) if(canFound(c, fi)){
+        doMove({type:'tab', i:ti}, t.length-1, {type:'found', i:fi}, false);
+        setTimeout(step, 90); return;
+      }
+    }
+    autoRunning = false; render();
+  };
+  step();
+}
+
+/* ---------- Stats modal ---------- */
+function statTiles(){
+  const rate = stats.played ? Math.round(stats.won / stats.played * 100) : 0;
+  const avg = stats.won ? fmt(Math.round(stats.totalTime / stats.won)) : '—';
+  const t = (v,k) => `<div class="tile"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+  return t(stats.played,'Oynanan') + t(stats.won,'Kazanılan') + t(rate+'%','Kazanma') +
+         t(stats.streak,'Seri') + t(stats.bestStreak,'En iyi seri') + t(avg,'Ort. süre') +
+         t(stats.bestTime===null?'—':fmt(stats.bestTime),'En iyi süre') +
+         t(stats.bestMoves===null?'—':stats.bestMoves,'En az hamle') +
+         t(drawN+' kart','Çekiş modu');
+}
+function openStats(){
+  document.getElementById('statsGrid').innerHTML = statTiles();
+  document.getElementById('statsModal').classList.add('show');
+}
+
+/* ---------- Win animation (classic bouncing cards) ---------- */
+const fx = document.getElementById('fx');
+const fctx = fx.getContext('2d');
+let fxRaf = null, fxQueue = [], fxActive = [], fxNext = 0, cardImgs = {};
+
+function cardImage(c, w, h){
+  const key = c.id + '_' + Math.round(w);
+  if(cardImgs[key]) return cardImgs[key];
+  const dpr = window.devicePixelRatio || 1;
+  const cv = document.createElement('canvas');
+  cv.width = w*dpr; cv.height = h*dpr;
+  const x = cv.getContext('2d'); x.scale(dpr, dpr);
+  const r = w*0.08;
+  x.beginPath(); x.roundRect(0.5, 0.5, w-1, h-1, r);
+  x.fillStyle = '#fff'; x.fill(); x.strokeStyle = '#999'; x.lineWidth = 1; x.stroke();
+  x.fillStyle = isRed(c) ? '#c62828' : '#1b1b1b';
+  x.textAlign = 'center'; x.textBaseline = 'top';
+  x.font = `bold ${w*.2}px system-ui,sans-serif`; x.fillText(RANKS[c.r], w*.15, w*.06);
+  x.font = `${w*.18}px system-ui,sans-serif`;     x.fillText(SUITS[c.s], w*.15, w*.27);
+  x.textBaseline = 'middle';
+  x.font = c.r>=11 ? `bold ${w*.42}px Georgia,serif` : `${w*.5}px serif`;
+  x.fillText(c.r>=11 ? RANKS[c.r]+SUITS[c.s] : SUITS[c.s], w/2, h/2);
+  return (cardImgs[key] = cv);
+}
+function startFx(){
+  const dpr = window.devicePixelRatio || 1;
+  fx.width = innerWidth*dpr; fx.height = innerHeight*dpr;
+  fx.style.width = innerWidth+'px'; fx.style.height = innerHeight+'px';
+  fctx.setTransform(dpr,0,0,dpr,0,0);
+  fx.classList.add('show');
+  const br = board.getBoundingClientRect();
+  fxQueue = [];
+  for(let r=13;r>=1;r--) for(let fi=0;fi<4;fi++){
+    const c = S.found[fi].find(k => k.r === r);
+    if(c) fxQueue.push({c, x: br.left + L.colX(3+fi), y: br.top + L.topY});
+  }
+  fxActive = []; fxNext = 0;
+  let last = performance.now();
+  const tick = now => {
+    if(now - fxNext > 0 && fxQueue.length){
+      const q = fxQueue.shift();
+      const el = els.get(q.c.id); if(el) el.style.visibility = 'hidden';
+      const dir = Math.random() < .5 ? -1 : 1;
+      fxActive.push({...q, vx: dir*(2 + Math.random()*5), vy: -(Math.random()*9)});
+      fxNext = now + 220;
+    }
+    const steps = Math.min(4, Math.max(1, Math.round((now-last)/16.7))); last = now;
+    for(let s=0;s<steps;s++){
+      fxActive.forEach(p => {
+        p.vy += 0.55; p.x += p.vx; p.y += p.vy;
+        const floor = innerHeight - L.ch;
+        if(p.y > floor){ p.y = floor; p.vy = -p.vy*0.78; if(Math.abs(p.vy) < 2) p.vy = -9; }
+        fctx.drawImage(cardImage(p.c, L.cw, L.ch), p.x, p.y, L.cw, L.ch);
+      });
+    }
+    fxActive = fxActive.filter(p => p.x > -L.cw - 10 && p.x < innerWidth + 10);
+    if(!fxQueue.length && !fxActive.length){ endFx(); return; }
+    fxRaf = requestAnimationFrame(tick);
+  };
+  fxRaf = requestAnimationFrame(tick);
+}
+function stopFx(){
+  cancelAnimationFrame(fxRaf); fxRaf = null; fxQueue = []; fxActive = [];
+  fx.classList.remove('show'); fctx.clearRect(0,0,fx.width,fx.height);
+  els.forEach(el => el.style.visibility = '');
+}
+function endFx(){
+  stopFx();
+  document.getElementById('winModal').classList.add('show');
+}
+fx.addEventListener('click', endFx);
+
+/* ---------- Rendering ---------- */
+function makeCardEl(c){
+  const el = document.createElement('div');
+  el.className = 'card ' + (isRed(c) ? 'red' : 'black');
+  el.dataset.id = c.id;
+  const r = RANKS[c.r], s = SUITS[c.s];
+  el.innerHTML =
+    `<div class="face">
+       <div class="corner tl">${r}<span>${s}</span></div>
+       <div class="center${c.r>=11?' court':''}">${c.r>=11 ? r + s : s}</div>
+       <div class="corner br">${r}<span>${s}</span></div>
+     </div><div class="back"></div>`;
+  board.appendChild(el);
+  els.set(c.id, el);
+  return el;
+}
+function computeLayout(){
+  const W = board.clientWidth;
+  const gap = Math.max(4, Math.min(14, W*0.014));
+  const cw = (W - gap*8) / 7;
+  const ch = cw * 1.4;
+  board.style.setProperty('--cw', cw + 'px');
+  const colX = i => gap + i*(cw + gap);
+  const topY = 0;
+  const tabY = ch + gap*2.2;
+  const boardTop = board.getBoundingClientRect().top + window.scrollY;
+  const maxH = Math.max(tabY + ch*4, window.innerHeight - boardTop - 40);
+  L = {W, gap, cw, ch, colX, topY, tabY, maxH};
+}
+function place(el, x, y, z){
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  el.style.width = L.cw + 'px'; el.style.height = L.ch + 'px';
+  el.style.zIndex = z;
+}
+function render(){
+  computeLayout();
+  const {cw, ch, colX, topY, tabY, gap, maxH} = L;
+
+  board.querySelectorAll('.slot').forEach(e => e.remove());
+  const slot = (x, y, cls, key, txt='') => {
+    const d = document.createElement('div');
+    d.className = 'slot ' + cls; d.textContent = txt; d.dataset.slot = key;
+    d.style.left = x+'px'; d.style.top = y+'px'; d.style.width = cw+'px'; d.style.height = ch+'px';
+    board.prepend(d); return d;
+  };
+  slot(colX(0), topY, 'stock', 'stock');
+  slot(colX(1), topY, 'waste', 'waste');
+  for(let i=0;i<4;i++) slot(colX(3+i), topY, 'found', 'found-'+i, SUITS[i]);
+  for(let i=0;i<7;i++) slot(colX(i), tabY, 'tab', 'tab-'+i);
+
+  const setCard = (c, x, y, z, loc) => {
+    const el = els.get(c.id) || makeCardEl(c);
+    el.classList.toggle('up', c.up);
+    el.classList.remove('dragging');
+    el.style.transform = '';
+    if(!fxRaf) el.style.visibility = '';
+    el.dataset.loc = loc;
+    place(el, x, y, z);
+  };
+
+  S.stock.forEach((c, j) => setCard(c, colX(0), topY, 10 + j, 'stock'));
+
+  const vis = drawN === 3 ? Math.min(3, S.waste.length) : 1;
+  const fo = cw * 0.24;
+  S.waste.forEach((c, j) => {
+    const k = j - (S.waste.length - vis);
+    setCard(c, colX(1) + Math.max(0, k)*fo, topY, 100 + j, 'waste:' + j);
+  });
+
+  S.found.forEach((f, i) => f.forEach((c, j) => setCard(c, colX(3+i), topY, 200 + j, `found:${i}:${j}`)));
+
+  tabTops = [];
+  let bottom = tabY + ch;
+  S.tab.forEach((t, i) => {
+    const down = t.filter(c => !c.up).length, up = t.length - down;
+    let dOff = ch*0.12, uOff = ch*0.27;
+    const need = down*dOff + Math.max(0, up-1)*uOff + ch;
+    if(tabY + need > maxH && up > 1){
+      uOff = Math.max(ch*0.13, (maxH - tabY - ch - down*dOff) / (up-1));
+    }
+    let y = tabY; const tops = [];
+    t.forEach((c, j) => {
+      tops.push(y);
+      setCard(c, colX(i), y, 300 + j, `tab:${i}:${j}`);
+      y += c.up ? uOff : dOff;
+    });
+    tabTops.push(tops);
+    if(t.length) bottom = Math.max(bottom, tops[tops.length-1] + ch);
+  });
+  board.style.height = (bottom + gap) + 'px';
+
+  document.getElementById('autoBtn').classList.toggle('show', canAutoFinish() && !autoRunning);
+}
+
+/* ---------- Input: drag & tap ---------- */
+let drag = null;
+function parseLoc(loc){
+  const p = loc.split(':');
+  if(p[0]==='stock') return {src:{type:'stock'}};
+  if(p[0]==='waste') return {src:{type:'waste'}, idx:+p[1]};
+  return {src:{type:p[0], i:+p[1]}, idx:+p[2]};
+}
+board.addEventListener('pointerdown', e => {
+  if(autoRunning || won) return;
+  const cardEl = e.target.closest('.card');
+  const slotEl = e.target.closest('.slot');
+  if(!cardEl){
+    if(slotEl && slotEl.classList.contains('stock')) drawStock();
+    return;
+  }
+  const {src, idx} = parseLoc(cardEl.dataset.loc);
+  if(src.type==='stock'){ drawStock(); return; }
+  const pile = getPile(src);
+  const card = pile[idx];
+  if(!card.up) return;
+  if(src.type!=='tab' && idx !== pile.length-1) return;
+  const group = pile.slice(idx).map(c => els.get(c.id));
+  drag = {src, idx, group, sx:e.clientX, sy:e.clientY, moved:false, pid:e.pointerId,
+          x0:parseFloat(cardEl.style.left), y0:parseFloat(cardEl.style.top)};
+  board.setPointerCapture(e.pointerId);
+});
+board.addEventListener('pointermove', e => {
+  if(!drag || e.pointerId !== drag.pid) return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if(!drag.moved && Math.hypot(dx, dy) < 6) return;
+  if(!drag.moved){
+    drag.moved = true;
+    drag.group.forEach((el, k) => { el.classList.add('dragging'); el.style.zIndex = 5000 + k; });
+  }
+  drag.group.forEach(el => el.style.transform = `translate(${dx}px,${dy}px)`);
+  drag.dx = dx; drag.dy = dy;
+});
+function endDrag(e){
+  if(!drag || e.pointerId !== drag.pid) return;
+  const d = drag; drag = null;
+  try{ board.releasePointerCapture(e.pointerId); }catch(_){}
+  if(!d.moved){
+    if(!autoMove(d.src, d.idx)){
+      const el = d.group[0];
+      el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+      setTimeout(()=>el.classList.remove('shake'), 320);
+    }
+    return;
+  }
+  d.group.forEach(el => {
+    el.style.transition = 'none';
+    el.style.left = (parseFloat(el.style.left) + d.dx) + 'px';
+    el.style.top  = (parseFloat(el.style.top)  + d.dy) + 'px';
+    el.style.transform = '';
+    void el.offsetWidth;
+    el.style.transition = '';
+  });
+  const {cw, ch, colX, topY, tabY} = L;
+  const r = {x: d.x0 + d.dx, y: d.y0 + d.dy, w: cw, h: ch};
+  const overlap = a => Math.max(0, Math.min(r.x+r.w, a.x+a.w) - Math.max(r.x, a.x)) *
+                       Math.max(0, Math.min(r.y+r.h, a.y+a.h) - Math.max(r.y, a.y));
+  const cands = [];
+  for(let i=0;i<4;i++) cands.push({dst:{type:'found', i}, a:{x:colX(3+i), y:topY, w:cw, h:ch}});
+  for(let i=0;i<7;i++){
+    const tops = tabTops[i];
+    const last = tops.length ? tops[tops.length-1] : tabY;
+    cands.push({dst:{type:'tab', i}, a:{x:colX(i), y:tabY, w:cw, h:last + ch - tabY}});
+  }
+  cands.forEach(c => c.o = overlap(c.a));
+  cands.sort((a,b) => b.o - a.o);
+  for(const c of cands){
+    if(c.o <= 0) break;
+    if(legal(d.src, d.idx, c.dst)){ doMove(d.src, d.idx, c.dst); return; }
+  }
+  render();
+}
+board.addEventListener('pointerup', endDrag);
+board.addEventListener('pointercancel', endDrag);
+
+/* ---------- Controls ---------- */
+const $ = id => document.getElementById(id);
+$('newBtn').onclick = newGame;
+$('againBtn').onclick = newGame;
+$('undoBtn').onclick = undo;
+$('hintBtn').onclick = showHint;
+$('autoBtn').onclick = autoFinish;
+$('statsBtn').onclick = openStats;
+$('statsClose').onclick = () => $('statsModal').classList.remove('show');
+$('winClose').onclick = () => $('winModal').classList.remove('show');
+$('statsReset').onclick = () => {
+  if(confirm('Tüm istatistikler sıfırlansın mı?')){ stats = defaultStats(); saveStats(); openStats(); }
+};
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => {
+  if(e.target === m) m.classList.remove('show');
+}));
+$('drawSel').onchange = e => {
+  if(!gameStarted || confirm('Çekiş modu değişince yeni oyun başlar. Devam edilsin mi?')){
+    drawN = +e.target.value; newGame();
+  } else e.target.value = String(drawN);
+};
+document.addEventListener('keydown', e => {
+  if(e.ctrlKey || e.metaKey){
+    if(e.key.toLowerCase()==='z'){ e.preventDefault(); undo(); }
+    return;
+  }
+  const k = e.key.toLowerCase();
+  if(k === 'n') newGame();
+  else if(k === 'h') showHint();
+  else if(k === 'escape'){ if(fxRaf) endFx(); document.querySelectorAll('.modal').forEach(m => m.classList.remove('show')); }
+});
+window.addEventListener('resize', () => { if(S && !fxRaf) render(); });
+window.addEventListener('pagehide', () => S && saveGame());
+document.addEventListener('visibilitychange', () => { if(document.hidden && S) saveGame(); });
+
+if(!restoreGame()) newGame();
+try{ if(typeof Platform!=='undefined') Platform.presence('solitaire','Oynuyor'); }catch(_){}
+</script>
+</body>
+</html>

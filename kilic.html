@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#072519">
+<title>Kılıç</title>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Libre+Baskerville:wght@700&family=Manrope:wght@400;600;700&display=swap">
+<style>
+/* Layout: kumarhane masası — üstte 2. oyuncu, altta 1. oyuncu, ortada deste ve aranan kart */
+:root{
+  --felt:#11553c;
+  --felt-deep:#072519;
+  --rim:#3b2414;
+  --brass:#d6ab4f;
+  --brass-soft:#f1dba6;
+  --ink:#f4eddc;
+  --muted:#a8c4b6;
+  --panel:rgba(4,22,15,.55);
+  --f-display:"Cinzel Decorative","Cinzel",Georgia,serif;
+  --f-title:"Cinzel",Georgia,serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --cw:clamp(52px,10vw,92px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{
+  background:var(--felt-deep);
+  background-image:radial-gradient(120% 80% at 50% 0%, #0d3a29 0%, var(--felt-deep) 70%);
+  color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-inline:16px;padding-block:18px 32px;
+}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+
+/* Başlık ve skor */
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:34px;height:34px;flex:none}
+.home{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--brass);
+  color:var(--brass-soft);text-decoration:none;font-size:20px;background:var(--panel);flex:none}
+.home:hover{background:rgba(214,171,79,.15)}
+.brand h1{margin:0;font-family:var(--f-display);font-size:clamp(28px,5vw,40px);letter-spacing:.04em;color:var(--brass-soft);line-height:1}
+.brand p{margin:2px 0 0;font-size:12.5px;color:var(--muted);letter-spacing:.02em}
+.score{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid rgba(214,171,79,.28);border-radius:10px;padding:6px 8px 6px 12px}
+.chip.picking{border-color:var(--brass)}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin-left:auto}
+.records{display:flex;gap:4px 14px;flex-wrap:wrap;justify-content:flex-end;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.records b{color:var(--brass-soft);font-weight:700}
+.records span{white-space:nowrap}
+.chip{cursor:text}
+.chip input{background:rgba(244,237,220,.04);border:1px solid transparent;border-bottom:1px dashed rgba(244,237,220,.35);border-radius:5px;color:var(--ink);font:600 14px var(--f-body);width:8.5em;padding:3px 6px}
+.chip:hover input{border-color:rgba(214,171,79,.35)}
+.chip input:focus{outline:none;border-color:var(--brass);background:rgba(244,237,220,.08)}
+.chip .pen{width:13px;height:13px;flex:none;color:var(--brass);opacity:.75;margin-left:-6px}
+.seat-head b{cursor:pointer}
+.seat-head b:hover{text-decoration:underline dotted var(--brass);text-underline-offset:3px}
+.chip .pts{font:700 22px var(--f-title);color:var(--brass-soft);min-width:1.4em;text-align:center;font-variant-numeric:tabular-nums}
+.chip .tag{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--brass);min-width:4.6em}
+
+/* Masa */
+.table{
+  position:relative;border-radius:28px;padding:18px clamp(12px,3vw,28px);
+  background:radial-gradient(ellipse at 50% 45%, #1b6e4f 0%, var(--felt) 45%, #0b3f2c 100%);
+  border:10px solid var(--rim);
+  box-shadow:inset 0 0 0 2px rgba(214,171,79,.55), inset 0 0 60px rgba(0,0,0,.45), 0 18px 40px rgba(0,0,0,.45);
+  display:flex;flex-direction:column;gap:16px;min-height:520px;
+}
+.table::before{content:"";position:absolute;inset:10px;border-radius:18px;border:1px dashed rgba(241,219,166,.18);pointer-events:none}
+
+.seat{display:flex;flex-direction:column;gap:8px;position:relative}
+.seat-head{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--muted)}
+.seat-head b{font-family:var(--f-title);font-size:16px;color:var(--ink);letter-spacing:.03em}
+.seat-head .win{color:var(--felt-deep);background:var(--brass);border-radius:999px;padding:0 9px;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.pile{display:flex;min-height:calc(var(--cw) * 1.4);padding-right:4px}
+.pile:empty::after{content:"Kartlar burada açılacak";align-self:center;color:rgba(168,196,182,.55);font-size:13px;border:1px dashed rgba(168,196,182,.3);border-radius:8px;padding:10px 14px}
+.slot{flex:1 1 0;min-width:0;max-width:var(--cw);height:calc(var(--cw) * 1.4)}
+.slot:last-child,.slot.hit{flex:none;width:var(--cw)}
+
+/* Kart */
+.card{width:var(--cw);aspect-ratio:5/7;position:relative;perspective:700px}
+.inner{position:absolute;inset:0;transform-style:preserve-3d}
+.inner>svg{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:7%/5%;box-shadow:0 2px 4px rgba(0,0,0,.45),0 0 0 .5px rgba(0,0,0,.25)}
+.inner>.back{transform:rotateY(180deg)}
+.slot.hit .card{z-index:3;animation:lift .5s ease-out forwards}
+.slot.hit .inner>svg{box-shadow:0 0 0 3px var(--brass),0 0 26px 8px rgba(214,171,79,.65)}
+@keyframes lift{to{transform:translateY(-8px) scale(1.06)}}
+
+/* Orta alan */
+.center{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:clamp(14px,4vw,40px);padding-block:8px;flex:1}
+.deck{position:relative;width:var(--cw);aspect-ratio:5/7}
+.deck .layer{position:absolute;inset:0}
+.deck .layer:nth-child(1){transform:translate(-4px,4px)}
+.deck .layer:nth-child(2){transform:translate(-2px,2px)}
+.deck .layer svg{width:100%;height:100%;border-radius:7%/5%;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.deck .count{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.deck.empty .layer{opacity:.15}
+.target{display:flex;flex-direction:column;align-items:center;gap:8px}
+.target .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--brass)}
+.target .card{--cw:clamp(64px,12vw,104px)}
+.target .card .inner>svg{box-shadow:0 0 0 2px var(--brass),0 6px 16px rgba(0,0,0,.5)}
+.status{flex:1 1 220px;max-width:340px;min-width:0;display:flex;flex-direction:column;gap:10px;text-align:center;align-items:center}
+.status h2{margin:0;font-family:var(--f-display);font-size:clamp(30px,6vw,48px);color:var(--brass-soft);line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.status p{margin:0;color:var(--ink);text-wrap:balance}
+.status .sub{color:var(--muted);font-size:13px}
+
+/* Kart seçici */
+.picker{display:flex;flex-direction:column;gap:14px;flex:1}
+.picker-head{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.picker-head h2{margin:0;font-family:var(--f-title);font-size:clamp(18px,3vw,22px);letter-spacing:.03em}
+.picker-head h2 em{font-style:normal;color:var(--brass-soft)}
+.picker-head .hint{font-size:13px;color:var(--muted);margin:2px 0 0}
+.suitrow{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:6px}
+.pick{appearance:none;background:none;border:0;padding:0;cursor:pointer;border-radius:6px;transition:transform .12s}
+.pick .card{width:100%;--cw:100%}
+.pick:hover{transform:translateY(-4px)}
+.pick:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+.pick[aria-pressed="true"]{transform:translateY(-6px)}
+.pick[aria-pressed="true"] .inner>svg{box-shadow:0 0 0 3px var(--brass),0 6px 16px rgba(0,0,0,.5)}
+.pick.dim{opacity:.35}
+
+/* Kontroller */
+.controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between}
+.seg{display:inline-flex;background:var(--panel);border:1px solid rgba(214,171,79,.28);border-radius:9px;padding:3px}
+.seg button{appearance:none;border:0;background:none;color:var(--muted);font:600 13px var(--f-body);padding:6px 11px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--brass);color:var(--felt-deep)}
+.seg button:focus-visible,.btn:focus-visible{outline:2px solid var(--brass-soft);outline-offset:2px}
+.group{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.btn{appearance:none;border:1px solid var(--brass);background:transparent;color:var(--brass-soft);font:700 14px var(--f-body);padding:9px 16px;border-radius:9px;cursor:pointer;letter-spacing:.02em}
+.btn.primary{background:linear-gradient(#e2bb63,#c2933a);color:#2a1a08;border-color:#e9c97e;box-shadow:0 2px 0 #7a5520}
+.btn.primary:disabled{opacity:.4;cursor:not-allowed}
+.btn:hover:not(:disabled){filter:brightness(1.08)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.foot{font-size:12.5px;color:var(--muted);text-align:center;margin:0}
+
+@media (max-width:680px){
+  .suitrow{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .table{border-width:7px;border-radius:20px;min-height:0}
+  .status{flex-basis:100%;order:3}
+}
+@media (prefers-reduced-motion:reduce){
+  .pick,.slot.hit .card{transition:none;animation:none}
+}
+</style>
+
+<!-- Ortak SVG tanımları: takım simgeleri, kâğıt dokusu, arka desen -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="s-H" viewBox="0 0 20 20"><path d="M10 18.6C3.2 13.4 0 9.6 0 5.6 0 2.4 2.4 0 5.3 0 7.4 0 9 1.2 10 3 11 1.2 12.6 0 14.7 0 17.6 0 20 2.4 20 5.6c0 4-3.2 7.8-10 13z"/></symbol>
+    <symbol id="s-D" viewBox="0 0 20 20"><path d="M10 0Q13.6 5.4 17.6 10 13.6 14.6 10 20 6.4 14.6 2.4 10 6.4 5.4 10 0z"/></symbol>
+    <symbol id="s-S" viewBox="0 0 20 20"><path d="M10 0C6.8 4.6 0 7.6 0 12.2 0 15 2.2 16.6 4.8 16.6c1.9 0 3.4-.9 4.3-2.3-.2 2.3-1.2 4.2-3.3 5.7h8.4c-2.1-1.5-3.1-3.4-3.3-5.7.9 1.4 2.4 2.3 4.3 2.3 2.6 0 4.8-1.6 4.8-4.4C20 7.6 13.2 4.6 10 0z"/></symbol>
+    <symbol id="s-C" viewBox="0 0 20 20"><circle cx="10" cy="5.2" r="4.6"/><circle cx="4.9" cy="11.6" r="4.6"/><circle cx="15.1" cy="11.6" r="4.6"/><path d="M9.2 10.5c0 4-1.1 7-3.4 9.5h8.4c-2.3-2.5-3.4-5.5-3.4-9.5z"/></symbol>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffdf7"/><stop offset=".6" stop-color="#fbf7ec"/><stop offset="1" stop-color="#f1eadb"/>
+    </linearGradient>
+    <pattern id="backpat" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="7" height="7" fill="#8e1b2b"/>
+      <path d="M0 3.5h7M3.5 0v7" stroke="#d3ab5c" stroke-width=".55" opacity=".65"/>
+      <circle cx="3.5" cy="3.5" r="1.05" fill="#f3e4c2" opacity=".85"/>
+    </pattern>
+    <radialGradient id="medal" cx=".5" cy=".45" r=".6">
+      <stop offset="0" stop-color="#a62536"/><stop offset="1" stop-color="#6e1220"/>
+    </radialGradient>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <a class="home" href="index.html" title="Oyun Salonu" aria-label="Oyun Salonuna dön">⌂</a>
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M20 3 L23 8 L23 26 L17 26 L17 8Z" fill="#d9dee3" stroke="#6b7680" stroke-width=".8"/>
+        <path d="M20 5 L20 25" stroke="#9aa5ae" stroke-width=".8"/>
+        <rect x="11" y="26" width="18" height="3.2" rx="1.4" fill="#d6ab4f"/>
+        <rect x="18" y="29" width="4" height="7" fill="#6a4321"/>
+        <circle cx="20" cy="37.2" r="2.2" fill="#d6ab4f"/>
+      </svg>
+      <div>
+        <h1>Kılıç</h1>
+        <p>Seçilen kart kimin önüne düşerse el onundur</p>
+      </div>
+    </div>
+    <div class="right">
+      <div class="records" aria-live="polite">
+        <span>En erken: <b id="recMin">—</b></span>
+        <span>En geç: <b id="recMax">—</b></span>
+      </div>
+      <div class="score" id="score">
+        <label class="chip" id="chip0" title="Adı değiştirmek için tıkla"><span class="tag" id="tag0"></span><input id="name0" maxlength="16" autocomplete="off" spellcheck="false" aria-label="1. oyuncunun adı"><svg class="pen" viewBox="0 0 16 16" aria-hidden="true"><path d="M11.3 1.7l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="pts" id="pts0">0</span></label>
+        <label class="chip" id="chip1" title="Adı değiştirmek için tıkla"><span class="tag" id="tag1"></span><input id="name1" maxlength="16" autocomplete="off" spellcheck="false" aria-label="2. oyuncunun adı"><svg class="pen" viewBox="0 0 16 16" aria-hidden="true"><path d="M11.3 1.7l3 3L5 14H2v-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="pts" id="pts1">0</span></label>
+      </div>
+    </div>
+  </header>
+
+  <main class="table" id="table">
+    <section class="seat" id="seat1" hidden>
+      <div class="seat-head"><b id="sname1"></b><span id="scount1">0 kart</span><span class="win" id="swin1" hidden>Kazandı</span></div>
+      <div class="pile" id="pile1"></div>
+    </section>
+
+    <section class="picker" id="picker">
+      <div class="picker-head">
+        <div>
+          <h2><em id="pickerName"></em>, bir kart seç</h2>
+          <p class="hint" id="pickerHint"></p>
+        </div>
+        <div class="actions">
+          <button class="btn" id="randBtn" type="button">Rastgele seç</button>
+          <button class="btn primary" id="dealBtn" type="button" disabled>Dağıt</button>
+        </div>
+      </div>
+      <div id="grid" style="display:flex;flex-direction:column;gap:10px"></div>
+    </section>
+
+    <section class="center" id="center" hidden>
+      <div class="deck" id="deck">
+        <div class="layer"></div><div class="layer"></div><div class="layer"></div>
+        <span class="count" id="deckCount">52 kart</span>
+      </div>
+      <div class="status" id="status">
+        <h2 id="stHead" hidden>Kılıç!</h2>
+        <p id="stText"></p>
+        <p class="sub" id="stSub"></p>
+        <div class="actions" style="justify-content:center">
+          <button class="btn" id="fastBtn" type="button">Hızlı bitir</button>
+          <button class="btn primary" id="againBtn" type="button" hidden>Yeni el</button>
+        </div>
+      </div>
+      <div class="target">
+        <span class="lbl" id="targetLbl">Aranan kart</span>
+        <div id="targetCard"></div>
+      </div>
+    </section>
+
+    <section class="seat" id="seat0" hidden>
+      <div class="seat-head"><b id="sname0"></b><span id="scount0">0 kart</span><span class="win" id="swin0" hidden>Kazandı</span></div>
+      <div class="pile" id="pile0"></div>
+    </section>
+  </main>
+
+  <div class="controls">
+    <div class="group">Eşleşme
+      <div class="seg" id="modeSeg">
+        <button type="button" data-v="card" aria-pressed="true">Aynı kart</button>
+        <button type="button" data-v="rank" aria-pressed="false">Aynı değer</button>
+      </div>
+    </div>
+    <div class="group">Dağıtım hızı
+      <div class="seg" id="speedSeg">
+        <button type="button" data-v="900" aria-pressed="false">Yavaş</button>
+        <button type="button" data-v="520" aria-pressed="true">Normal</button>
+        <button type="button" data-v="240" aria-pressed="false">Hızlı</button>
+      </div>
+    </div>
+    <button class="btn" id="resetBtn" type="button">Skoru ve kayıtları sıfırla</button>
+  </div>
+  <p class="foot">Kartı seçen oyuncu her elde değişir. Dağıtım, kartı seçmeyen oyuncudan başlar. İsimleri değiştirmek için sağ üstteki isim kutularına tıkla.</p>
+</div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const SUITS=['S','H','D','C'];
+const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const SUIT_TR={S:'Maça',H:'Kupa',D:'Karo',C:'Sinek'};
+const RANK_TR={A:'As',J:'Vale',Q:'Kız',K:'Papaz'};
+const isRed=s=>s==='H'||s==='D';
+const ink=s=>isRed(s)?'#b3182b':'#16161b';
+const cardName=c=>`${SUIT_TR[c.s]} ${RANK_TR[c.r]||c.r}`;
+const rankName=r=>RANK_TR[r]||r;
+
+/* ---------- Kart çizimi ---------- */
+const PIPS={
+  '2':[[50,26],[50,114]],
+  '3':[[50,26],[50,70],[50,114]],
+  '4':[[30,26],[70,26],[30,114],[70,114]],
+  '5':[[30,26],[70,26],[50,70],[30,114],[70,114]],
+  '6':[[30,26],[70,26],[30,70],[70,70],[30,114],[70,114]],
+  '7':[[30,26],[70,26],[50,48],[30,70],[70,70],[30,114],[70,114]],
+  '8':[[30,26],[70,26],[50,48],[30,70],[70,70],[50,92],[30,114],[70,114]],
+  '9':[[30,26],[70,26],[30,55.3],[70,55.3],[50,70],[30,84.7],[70,84.7],[30,114],[70,114]],
+  '10':[[30,26],[70,26],[50,40.7],[30,55.3],[70,55.3],[30,84.7],[70,84.7],[50,99.3],[30,114],[70,114]]
+};
+function corner(c){
+  const ten=c.r==='10';
+  return `<text x="10" y="19" text-anchor="middle" font-family="'Libre Baskerville',Georgia,serif" font-weight="700" font-size="${ten?12.5:15}"${ten?' letter-spacing="-1.2"':''}>${c.r}</text><use href="#s-${c.s}" x="5" y="23" width="10" height="10"/>`;
+}
+function pips(c){
+  if(c.r==='A'){
+    if(c.s==='S') return `<circle cx="50" cy="70" r="27" fill="none" stroke="#16161b" stroke-width=".6"/><circle cx="50" cy="70" r="24.5" fill="none" stroke="#16161b" stroke-width=".3"/><use href="#s-S" x="29" y="49" width="42" height="42"/>`;
+    return `<use href="#s-${c.s}" x="34" y="54" width="32" height="32"/>`;
+  }
+  return PIPS[c.r].map(([x,y])=>{
+    const sz=c.r==='10'||c.r==='9'?15.5:17, h=sz/2;
+    const rot=y>70?` transform="rotate(180 ${x} ${y})"`:'';
+    return `<use href="#s-${c.s}" x="${x-h}" y="${y-h}" width="${sz}" height="${sz}"${rot}/>`;
+  }).join('');
+}
+function courtHalf(c){
+  const red=isRed(c.s);
+  const A=red?'#b3182b':'#2b4a96', B=red?'#2b4a96':'#b3182b', G='#e0a92e', L='#24160b', skin='#f3d8b5';
+  let back='',hair='',top='',front='';
+  const robe=`<path d="M30 70 L33.5 53 Q50 45 66.5 53 L70 70Z" fill="${A}" stroke="${L}" stroke-width=".6"/>
+    <path d="M45 50 L55 50 L57.5 70 L42.5 70Z" fill="${B}" stroke="${L}" stroke-width=".5"/>
+    <path d="M44 56 h12 M43.5 62 h13 M43 68 h14" stroke="${G}" stroke-width="1.2"/>
+    <path d="M35 53.5 Q50 60 65 53.5" fill="none" stroke="${G}" stroke-width="2.4"/>
+    <path d="M35 53.5 Q50 60 65 53.5" fill="none" stroke="${L}" stroke-width=".4"/>
+    <circle cx="38" cy="63" r="1.3" fill="${G}"/><circle cx="62" cy="63" r="1.3" fill="${G}"/>`;
+  const face=`<ellipse cx="50" cy="39.5" rx="7.6" ry="9" fill="${skin}" stroke="${L}" stroke-width=".6"/>
+    <path d="M45.6 37.6 h2.6 M51.8 37.6 h2.6" stroke="${L}" stroke-width=".9" stroke-linecap="round"/>
+    <path d="M50 38.6 v3.6 h1.1" fill="none" stroke="#8a5a36" stroke-width=".6"/>`;
+  if(c.r==='K'){
+    back=`<path d="M25 30 L25 61" stroke="#a3adb6" stroke-width="2.2"/><path d="M25 29 L23.9 31.5 L26.1 31.5Z" fill="#a3adb6"/><path d="M20.5 61.5 h9" stroke="${G}" stroke-width="2.2" stroke-linecap="round"/><path d="M25 62 v6.5" stroke="#5a3a1a" stroke-width="2.6"/>`;
+    hair=`<path d="M42 33 Q40 45 43.5 49 L45.5 47.5 Q43.4 41 44.3 33Z M58 33 Q60 45 56.5 49 L54.5 47.5 Q56.6 41 55.7 33Z" fill="${G}" stroke="${L}" stroke-width=".4"/>`;
+    front=`<path d="M42.6 41 Q43 51 50 53.5 Q57 51 57.4 41 Q55 46.5 50 46.5 Q45 46.5 42.6 41Z" fill="${G}" stroke="${L}" stroke-width=".5"/>
+      <path d="M45.4 44 Q50 41.6 54.6 44 Q50 45.4 45.4 44Z" fill="${G}" stroke="${L}" stroke-width=".4"/>`;
+    top=`<path d="M41.6 32.5 L41 21.5 L45.6 26.5 L50 19 L54.4 26.5 L59 21.5 L58.4 32.5Z" fill="${G}" stroke="${L}" stroke-width=".6"/>
+      <path d="M41.6 30 h16.8" stroke="${L}" stroke-width=".4"/><circle cx="50" cy="27" r="1.5" fill="${A}"/><circle cx="44.5" cy="29.3" r=".9" fill="${B}"/><circle cx="55.5" cy="29.3" r=".9" fill="${B}"/>`;
+  } else if(c.r==='Q'){
+    hair=`<path d="M42.2 34 Q39.5 48 36.5 55 L41.5 55 Q43.5 46 44 36Z M57.8 34 Q60.5 48 63.5 55 L58.5 55 Q56.5 46 56 36Z" fill="${G}" stroke="${L}" stroke-width=".45"/>`;
+    front=`<path d="M48 45 Q50 46.3 52 45" fill="none" stroke="#b3182b" stroke-width="1"/>
+      <path d="M66 68 Q63.5 58 66.5 46.5" fill="none" stroke="#2f6b34" stroke-width="1.1"/>
+      <path d="M66 58 q3 -2 4.5 0 q-3 1.5 -4.5 0z" fill="#2f6b34"/>
+      <g transform="translate(66.5 45)"><circle r="2" cx="0" cy="-2.3" fill="${A}"/><circle r="2" cx="2.2" cy="0" fill="${A}"/><circle r="2" cx="0" cy="2.3" fill="${A}"/><circle r="2" cx="-2.2" cy="0" fill="${A}"/><circle r="1.4" fill="${G}"/></g>`;
+    top=`<path d="M43 32.5 L43.4 25 L46.6 28.6 L50 23 L53.4 28.6 L56.6 25 L57 32.5Z" fill="${G}" stroke="${L}" stroke-width=".55"/>
+      <circle cx="50" cy="28.8" r="1.2" fill="${B}"/><path d="M43 31 Q50 29.2 57 31" fill="none" stroke="${L}" stroke-width=".35"/>`;
+  } else {
+    back=`<path d="M74 27 L74 69" stroke="#5a3a1a" stroke-width="1.8"/><path d="M74 25.5 L79.5 30.5 L74 35Z M74 27 L70.5 30.5 L74 33Z" fill="#a3adb6" stroke="${L}" stroke-width=".4"/>`;
+    hair=`<path d="M42.3 35 Q41 42 43 45 L44.6 44 Q43.6 39.5 44.3 35Z M57.7 35 Q59 42 57 45 L55.4 44 Q56.4 39.5 55.7 35Z" fill="${G}" stroke="${L}" stroke-width=".4"/>`;
+    front=`<path d="M48.2 45 Q50 45.9 51.8 45" fill="none" stroke="#a3333b" stroke-width=".8"/>`;
+    top=`<path d="M41.5 34 Q41 23.5 50.5 23 Q59.8 23.4 59.4 32 L61.6 34Z" fill="${A}" stroke="${L}" stroke-width=".55"/>
+      <path d="M41.5 32 Q50.5 30 61 32" fill="none" stroke="${G}" stroke-width="1.6"/>
+      <path d="M56.5 25.5 Q64 15 70.5 20.5 Q64 21.5 58.8 28.5Z" fill="${G}" stroke="${L}" stroke-width=".45"/>`;
+  }
+  return `${back}${robe}${hair}${face}${front}${top}<use href="#s-${c.s}" x="20" y="18" width="9" height="9" fill="${ink(c.s)}"/>`;
+}
+function faceSVG(c){
+  const col=ink(c.s);
+  let body;
+  if('JQK'.includes(c.r)){
+    const half=courtHalf(c);
+    body=`<rect x="17" y="15" width="66" height="110" rx="2" fill="#f8f0da" stroke="#1d1d22" stroke-width=".9"/>
+      <g>${half}</g><g transform="rotate(180 50 70)">${half}</g>
+      <path d="M17 70 H83" stroke="#1d1d22" stroke-width=".7"/>`;
+  } else {
+    body=`<g fill="${col}">${pips(c)}</g>`;
+  }
+  return `<svg class="front" viewBox="0 0 100 140" aria-hidden="true">
+    <rect x=".5" y=".5" width="99" height="139" rx="7" fill="url(#paper)" stroke="#bdb5a3" stroke-width=".8"/>
+    ${body}
+    <g fill="${col}">${corner(c)}</g>
+    <g fill="${col}" transform="rotate(180 50 70)">${corner(c)}</g>
+  </svg>`;
+}
+const BACK=`<svg class="back" viewBox="0 0 100 140" aria-hidden="true">
+  <rect x=".5" y=".5" width="99" height="139" rx="7" fill="#fbf7ee" stroke="#bdb5a3" stroke-width=".8"/>
+  <rect x="6" y="6" width="88" height="128" rx="4" fill="url(#backpat)" stroke="#6e1220" stroke-width=".8"/>
+  <rect x="9" y="9" width="82" height="122" rx="3" fill="none" stroke="#f3e4c2" stroke-width=".6" opacity=".8"/>
+  <ellipse cx="50" cy="70" rx="20" ry="26" fill="url(#medal)" stroke="#f3e4c2" stroke-width="1.2"/>
+  <ellipse cx="50" cy="70" rx="16.5" ry="22.5" fill="none" stroke="#d3ab5c" stroke-width=".5"/>
+  <path d="M50 50 L52.2 54 L52.2 78 L47.8 78 L47.8 54Z" fill="#e9edf0" stroke="#7f8a94" stroke-width=".5"/>
+  <rect x="42" y="78" width="16" height="2.6" rx="1.2" fill="#d6ab4f"/>
+  <rect x="48.4" y="80.6" width="3.2" height="6" fill="#d6ab4f"/>
+  <circle cx="50" cy="88.4" r="1.9" fill="#d6ab4f"/>
+</svg>`;
+function makeCard(c,{faceDown=false}={}){
+  const el=document.createElement('div');
+  el.className='card';
+  el.setAttribute('role','img');
+  el.setAttribute('aria-label',cardName(c));
+  el.innerHTML=`<div class="inner"${faceDown?' style="transform:rotateY(180deg)"':''}>${faceSVG(c)}${BACK}</div>`;
+  return el;
+}
+
+/* ---------- Durum ---------- */
+const store={
+  get(){try{return JSON.parse(localStorage.getItem('kilic-v1'))||{}}catch(e){return {}}},
+  set(v){try{localStorage.setItem('kilic-v1',JSON.stringify(v))}catch(e){}}
+};
+const saved=store.get();
+const S={
+  names:saved.names||['Oyuncu 1','Oyuncu 2'],
+  scores:saved.scores||[0,0],
+  chooser:saved.chooser||0,
+  mode:saved.mode||'card',
+  speed:saved.speed||520,
+  rec:saved.rec||{min:null,max:null},
+  chosen:null, phase:'choose', token:0, fast:false
+};
+const save=()=>store.set({names:S.names,scores:S.scores,chooser:S.chooser,mode:S.mode,speed:S.speed,rec:S.rec});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- Seçici ---------- */
+const grid=$('grid');
+const pickBtns=[];
+SUITS.forEach(s=>{
+  const row=document.createElement('div'); row.className='suitrow';
+  RANKS.forEach(r=>{
+    const c={r,s};
+    const b=document.createElement('button');
+    b.type='button'; b.className='pick'; b.setAttribute('aria-pressed','false');
+    b.setAttribute('aria-label',cardName(c));
+    b.appendChild(makeCard(c)); b._c=c;
+    b.addEventListener('click',()=>choose(c));
+    row.appendChild(b); pickBtns.push(b);
+  });
+  grid.appendChild(row);
+});
+function choose(c){
+  S.chosen=c;
+  pickBtns.forEach(b=>{
+    const on=b._c.r===c.r&&b._c.s===c.s;
+    const same=S.mode==='rank'&&b._c.r===c.r;
+    b.setAttribute('aria-pressed',on?'true':'false');
+    b.classList.toggle('dim',S.mode==='rank'&&!same);
+  });
+  $('dealBtn').disabled=false;
+  $('pickerHint').textContent=S.mode==='rank'
+    ? `Seçim: ${rankName(c.r)}. Herhangi bir ${rankName(c.r)} kimin önüne düşerse o kazanır.`
+    : `Seçim: ${cardName(c)}. Bu kart kimin önüne düşerse o kazanır.`;
+}
+
+/* ---------- Görünüm ---------- */
+function renderNames(){
+  [0,1].forEach(i=>{
+    const inp=$('name'+i); if(document.activeElement!==inp) inp.value=S.names[i];
+    $('pts'+i).textContent=S.scores[i];
+    $('sname'+i).textContent=S.names[i];
+    $('chip'+i).classList.toggle('picking',S.chooser===i&&S.phase==='choose');
+    $('tag'+i).textContent=S.chooser===i?'Seçen':'';
+  });
+  $('pickerName').textContent=S.names[S.chooser];
+  const f=r=>r?`${r.n}. kart · ${r.name}`:'—';
+  $('recMin').textContent=f(S.rec.min);
+  $('recMax').textContent=f(S.rec.max);
+}
+function renderSeg(){
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.mode));
+  document.querySelectorAll('#speedSeg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.speed));
+}
+function showPhase(){
+  const choosing=S.phase==='choose';
+  $('picker').hidden=!choosing;
+  $('center').hidden=choosing; $('seat0').hidden=choosing; $('seat1').hidden=choosing;
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.disabled=!choosing);
+  renderNames();
+}
+function startChoose(){
+  S.token++; S.phase='choose'; S.chosen=null;
+  pickBtns.forEach(b=>{b.setAttribute('aria-pressed','false');b.classList.remove('dim')});
+  $('dealBtn').disabled=true;
+  $('pickerHint').textContent=S.mode==='rank'
+    ? 'Değer eşleşmesi açık: seçtiğin kartın değeri (ör. 7) aranır.'
+    : 'Seçtiğin kart desteden çıktığı anda el biter.';
+  showPhase();
+}
+
+/* ---------- Dağıtım ---------- */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function setDeck(n){
+  $('deckCount').textContent=n+' kart';
+  $('deck').classList.toggle('empty',n===0);
+}
+function setCount(p){ $('scount'+p).textContent=$('pile'+p).children.length+' kart'; }
+async function dealTo(p,c,tok){
+  const slot=document.createElement('div'); slot.className='slot';
+  const el=makeCard(c); slot.appendChild(el);
+  $('pile'+p).appendChild(slot); setCount(p);
+  const dur=reduce?0:(S.fast?140:S.speed);
+  if(!dur) return slot;
+  const d=$('deck').getBoundingClientRect(), r=el.getBoundingClientRect();
+  const dx=d.left-r.left+(d.width-r.width)/2, dy=d.top-r.top+(d.height-r.height)/2;
+  el.style.zIndex=20;
+  const a=el.animate([{transform:`translate(${dx}px,${dy}px) rotate(${p?10:-10}deg)`},{transform:'translate(0,0) rotate(0)'}],{duration:dur,easing:'cubic-bezier(.2,.75,.25,1)'});
+  el.querySelector('.inner').animate([{transform:'rotateY(180deg)'},{transform:'rotateY(180deg)',offset:.3},{transform:'rotateY(0deg)'}],{duration:dur,easing:'ease-in-out'});
+  try{await a.finished}catch(e){}
+  if(tok===S.token) el.style.zIndex='';
+  return slot;
+}
+async function deal(){
+  if(!S.chosen) return;
+  const tok=++S.token; S.phase='deal'; S.fast=false;
+  const c=S.chosen;
+  const isHit=x=>S.mode==='rank'?x.r===c.r:(x.r===c.r&&x.s===c.s);
+  let deck=[]; SUITS.forEach(s=>RANKS.forEach(r=>deck.push({r,s})));
+  if(S.mode==='rank') deck=deck.filter(x=>!(x.r===c.r&&x.s===c.s));
+  shuffle(deck);
+  [0,1].forEach(p=>{$('pile'+p).innerHTML='';$('swin'+p).hidden=true;setCount(p)});
+  $('targetCard').innerHTML=''; $('targetCard').appendChild(makeCard(c));
+  $('targetLbl').textContent=S.mode==='rank'?`Aranan değer: ${rankName(c.r)}`:'Aranan kart';
+  $('stHead').hidden=true; $('againBtn').hidden=true; $('fastBtn').hidden=false;
+  let turn=1-S.chooser;
+  $('stText').textContent=S.mode==='rank'?`Aranan: herhangi bir ${rankName(c.r)}`:`Aranan: ${cardName(c)}`;
+  $('stSub').textContent=`Dağıtım ${S.names[turn]} ile başlıyor`;
+  setDeck(deck.length);
+  showPhase();
+  await wait(reduce?0:350);
+  let n=0;
+  while(deck.length){
+    if(tok!==S.token) return;
+    const x=deck.pop(); n++;
+    setDeck(deck.length);
+    const slot=await dealTo(turn,x,tok);
+    if(tok!==S.token) return;
+    if(isHit(x)){ finish(turn,x,n,slot); return; }
+    turn=1-turn;
+    $('stSub').textContent=`${n}. kart açıldı · sıradaki ${S.names[turn]}`;
+    await wait(reduce?40:(S.fast?20:Math.round(S.speed*.35)));
+  }
+}
+function finish(p,x,n,slot){
+  S.phase='done';
+  slot.classList.add('hit');
+  slot.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce?'auto':'smooth'});
+  S.scores[p]++;
+  const r={n,name:S.names[p]};
+  if(!S.rec.min||n<S.rec.min.n) S.rec.min=r;
+  if(!S.rec.max||n>S.rec.max.n) S.rec.max=r;
+  $('swin'+p).hidden=false;
+  $('stHead').hidden=false;
+  $('stText').textContent=`${S.names[p]} kazandı`;
+  $('stSub').textContent=`${cardName(x)}, ${n}. kartta ${S.names[p]} önüne düştü`;
+  $('fastBtn').hidden=true; $('againBtn').hidden=false;
+  S.chooser=1-S.chooser;
+  save(); renderNames();
+  $('againBtn').focus({preventScroll:true});
+}
+
+/* ---------- Olaylar ---------- */
+$('dealBtn').addEventListener('click',deal);
+$('randBtn').addEventListener('click',()=>choose({r:RANKS[Math.floor(Math.random()*13)],s:SUITS[Math.floor(Math.random()*4)]}));
+$('fastBtn').addEventListener('click',()=>{S.fast=true});
+$('againBtn').addEventListener('click',startChoose);
+$('resetBtn').addEventListener('click',()=>{S.scores=[0,0];S.rec={min:null,max:null};save();renderNames()});
+[0,1].forEach(i=>{
+  const inp=$('name'+i);
+  inp.addEventListener('input',()=>{S.names[i]=inp.value.trim()||`Oyuncu ${i+1}`; save(); renderNames();});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key==='Escape') inp.blur();});
+  inp.addEventListener('focus',()=>inp.select());
+  inp.addEventListener('blur',()=>{inp.value=S.names[i];});
+  $('sname'+i).addEventListener('click',()=>inp.focus());
+  $('sname'+i).title='Adı değiştirmek için tıkla';
+});
+$('modeSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b||S.phase!=='choose') return;
+  S.mode=b.dataset.v; save(); renderSeg();
+  if(S.chosen) choose(S.chosen); else startChoose();
+});
+$('speedSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  S.speed=+b.dataset.v; save(); renderSeg();
+});
+
+document.querySelectorAll('#deck .layer').forEach(l=>l.innerHTML=BACK);
+renderSeg(); startChoose();
+})();
+</script>
+
+<!-- Ana menüdeki "kim ne oynuyor" listesi için (internet yoksa oyun yine çalışır) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="platform.js"></script>
+<script>try{if(typeof Platform!=='undefined')Platform.presence('kilic','Oynuyor')}catch(_){}</script>
+</body>
+</html>

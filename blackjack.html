@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b3a24">
+<title>Blackjack</title>
+<style>
+:root{
+  --felt1:#167a49;--felt2:#0b3a24;--panel:rgba(0,0,0,.32);--line:rgba(255,255,255,.16);--text:#f1fbf5;--muted:#b4d3c2;
+  --accent:#f5c542;--accentText:#1d1a0f;--red:#c8192a;--blk:#15171a;--win:#4ade80;--lose:#f87171;--push:#cbd5e1;
+  --cw:clamp(58px,15vw,96px);
+}
+[data-theme=light]{--felt1:#3fae74;--felt2:#1f7a4b;--panel:rgba(0,0,0,.22)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+html{background:var(--felt2)}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse 130% 900px at 50% 35%,var(--felt1),var(--felt2) 78%) no-repeat;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:11px 16px;font-weight:700;background:var(--accent);color:var(--accentText);transition:transform .08s,opacity .2s}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.35;cursor:default;transform:none}
+button.ghost{background:rgba(0,0,0,.28);color:var(--text);border:1px solid var(--line)}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(0,0,0,.28)}
+header h1{margin:0;font-size:19px;flex:1;display:flex;align-items:center;gap:8px}
+header h1 b{color:var(--accent)}
+.home,.ib{background:rgba(255,255,255,.12);color:#fff;border-radius:9px;padding:5px 10px;text-decoration:none;font-size:17px;border:0;font-weight:600}
+main{max-width:900px;margin:0 auto;padding:10px 12px 16px;display:flex;flex-direction:column;gap:10px;min-height:calc(100vh - 52px)}
+.zone{display:flex;flex-direction:column;align-items:center;gap:6px}
+.zlabel{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.total{background:rgba(0,0,0,.45);color:#fff;font-weight:800;border-radius:99px;padding:3px 11px;font-size:15px;min-width:34px;text-align:center}
+.total.bust{background:var(--lose);color:#300}.total.bj{background:var(--accent);color:#1d1a0f}
+.cards{display:flex;justify-content:center;min-height:calc(var(--cw)*1.42);padding:0 calc(var(--cw)*.3)}
+.cards .card+.card{margin-left:calc(var(--cw)*-.52)}
+.shoe{position:absolute;right:14px;top:62px;font-size:12px;color:var(--muted);text-align:center}
+.shoe .mini{width:34px;height:48px;border-radius:5px;margin:0 auto 4px;border:2px solid #fff;
+  background:repeating-linear-gradient(45deg,#8b1d2c 0 5px,#5d0f1b 5px 10px);box-shadow:3px 3px 0 #fff,6px 6px 0 rgba(0,0,0,.25)}
+#msg{text-align:center;min-height:38px;font-size:clamp(18px,4.6vw,24px);font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.4)}
+#msg small{display:block;font-size:13px;font-weight:600;color:var(--muted);text-shadow:none}
+.hands{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+.hand{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border-radius:16px;border:2px solid transparent;transition:.2s}
+.hand.active{border-color:var(--accent);background:rgba(245,197,66,.08);box-shadow:0 0 18px rgba(245,197,66,.25)}
+.hand .hb{display:flex;align-items:center;gap:6px;font-size:13px}
+.res{font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px}
+.res.win{background:var(--win);color:#06240f}.res.lose{background:var(--lose);color:#330707}.res.push{background:var(--push);color:#1e293b}
+.chipv{display:inline-flex;align-items:center;gap:4px;font-weight:700}
+/* kartlar */
+.card{width:var(--cw);height:calc(var(--cw)*1.42);border-radius:calc(var(--cw)*.08);position:relative;flex:none;
+  background:linear-gradient(160deg,#fffefa,#f4f0e5);border:1px solid rgba(0,0,0,.25);box-shadow:-2px 2px 8px rgba(0,0,0,.35);
+  font-family:Georgia,"Times New Roman",serif;overflow:hidden;animation:deal .32s ease-out both}
+@keyframes deal{from{transform:translate(120px,-140px) rotate(18deg);opacity:0}to{transform:none;opacity:1}}
+.card.noanim{animation:none}
+.card.red{color:var(--red)}.card.blk{color:var(--blk)}
+.card .tl,.card .br{position:absolute;line-height:.95;text-align:center;font-weight:700;font-size:calc(var(--cw)*.19);letter-spacing:-.05em}
+.card .tl i,.card .br i{display:block;font-style:normal;font-size:calc(var(--cw)*.16);letter-spacing:0}
+.card .tl{top:4%;left:5%}.card .br{bottom:4%;right:5%;transform:rotate(180deg)}
+.card .pip{position:absolute;font-size:calc(var(--cw)*.2);line-height:1;transform:translate(-50%,-50%)}
+.card .pip.f{transform:translate(-50%,-50%) rotate(180deg)}
+.card .ace{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);font-size:calc(var(--cw)*.5);line-height:1}
+.card .court{position:absolute;inset:16% 18% 12%;border:1.5px solid currentColor;border-radius:calc(var(--cw)*.04);display:flex;flex-direction:column;
+  background:linear-gradient(180deg,rgba(214,168,40,.28),rgba(255,255,255,0) 45%,rgba(255,255,255,0) 55%,rgba(214,168,40,.28))}
+.card .court .h{flex:1;display:flex;align-items:center;justify-content:center;gap:4%;line-height:1}
+.card .court .h:first-child{border-bottom:1px solid currentColor}
+.card .court .h.f{transform:rotate(180deg)}
+.card .court .g{font-size:calc(var(--cw)*.32);font-family:"Segoe UI Symbol","DejaVu Sans","Noto Sans Symbols 2",serif}
+.card .court .s{font-size:calc(var(--cw)*.15)}
+.card.back{background:repeating-linear-gradient(45deg,#8b1d2c 0 7px,#5d0f1b 7px 14px);border:3px solid #fff}
+.card.flip{animation:flip .35s ease-out both}
+@keyframes flip{from{transform:rotateY(90deg)}to{transform:none}}
+/* bahis alanı */
+.betbar{margin-top:auto;display:flex;flex-direction:column;gap:10px;align-items:center}
+.money{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-size:15px}
+.money .pill{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 14px}
+.money b{color:var(--accent)}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.chip{width:56px;height:56px;border-radius:50%;padding:0;font-size:14px;font-weight:900;color:#fff;position:relative;
+  border:5px dashed rgba(255,255,255,.85);box-shadow:0 3px 0 rgba(0,0,0,.35),inset 0 0 0 3px rgba(0,0,0,.18)}
+.chip[data-v="10"]{background:#2563eb}.chip[data-v="25"]{background:#16a34a}.chip[data-v="50"]{background:#dc2626}
+.chip[data-v="100"]{background:#111827}.chip[data-v="500"]{background:#7c3aed}
+.actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.actions button{min-width:92px}
+.actions .hit{background:#22c55e;color:#04240f}.actions .stand{background:#ef4444;color:#fff}
+.actions .dbl{background:#3b82f6;color:#fff}.actions .split{background:#a855f7;color:#fff}
+.actions .surr{background:#64748b;color:#fff}
+.tip{font-size:13px;color:var(--muted);text-align:center;min-height:18px}
+.tip b{color:var(--accent)}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.show{display:flex}
+.panel{background:#10291c;color:var(--text);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;max-width:420px;max-height:92vh;overflow:auto}
+.panel h2{margin:0 0 10px}
+.panel ul{padding-left:18px;margin:6px 0;font-size:14px;line-height:1.55;color:#d6ebe0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.tile{background:rgba(255,255,255,.07);border-radius:10px;padding:10px 4px;text-align:center}
+.tile .v{font-size:19px;font-weight:800}.tile .k{font-size:11px;color:var(--muted);margin-top:2px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.set select{font:inherit;padding:6px 8px;border-radius:8px;background:#0b1f15;color:#fff;border:1px solid var(--line)}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;
+  font-size:14px;z-index:99;display:none;max-width:90vw;text-align:center}
+.note{font-size:11.5px;color:var(--muted);text-align:center;opacity:.8}
+.ttl{white-space:nowrap}
+@media (max-width:480px){header{gap:5px;padding:7px 8px}header h1{font-size:17px}.ib{padding:5px 7px;font-size:15px}.chip{width:48px;height:48px;font-size:13px;border-width:4px}.actions button{min-width:76px;padding:10px 10px}.shoe{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1><a class="home" href="index.html" title="Oyun Salonu">⌂</a><span class="ttl">Black<b>jack</b></span></h1>
+  <button class="ib" id="hintBtn" title="Ne yapmalıyım? (temel strateji)">💡</button>
+  <button class="ib" id="statsBtn" title="İstatistikler">📊</button>
+  <button class="ib" id="setBtn" title="Ayarlar">⚙️</button>
+  <button class="ib" id="rulesBtn" title="Kurallar">📖</button>
+  <button class="ib" id="soundBtn" title="Ses">🔊</button>
+</header>
+<div class="shoe"><div class="mini"></div><span id="shoeN"></span></div>
+
+<main>
+  <div class="zone">
+    <div class="zlabel">Krupiye <span class="total" id="dTotal" style="display:none"></span></div>
+    <div class="cards" id="dealer"></div>
+  </div>
+  <div id="msg"></div>
+  <div class="hands" id="hands"></div>
+  <div class="betbar">
+    <div class="tip" id="tip"></div>
+    <div class="actions" id="actions"></div>
+    <div class="money"><span class="pill">Fiş: <b id="bank">0</b></span><span class="pill">Bahis: <b id="bet">0</b></span></div>
+    <div class="chips" id="chips">
+      <button class="chip" data-v="10">10</button><button class="chip" data-v="25">25</button><button class="chip" data-v="50">50</button>
+      <button class="chip" data-v="100">100</button><button class="chip" data-v="500">500</button>
+    </div>
+    <div class="note">Sanal fişlerle oynanır, gerçek para yoktur.</div>
+  </div>
+</main>
+
+<div class="modal" id="statsModal"><div class="panel">
+  <h2>📊 İstatistikler</h2><div class="grid" id="statsGrid"></div>
+  <div class="row"><button class="ghost" id="resetBtn">Sıfırla</button><button data-close>Kapat</button></div>
+</div></div>
+<div class="modal" id="setModal"><div class="panel">
+  <h2>⚙️ Ayarlar</h2>
+  <div class="set">Deste sayısı <select id="sDecks"><option value="1">1 deste</option><option value="2">2 deste</option><option value="6">6 deste</option><option value="8">8 deste</option></select></div>
+  <div class="set">Krupiye yumuşak 17'de <select id="sH17"><option value="0">durur</option><option value="1">kart çeker</option></select></div>
+  <div class="set">Pes etme (surrender) <select id="sSurr"><option value="1">açık</option><option value="0">kapalı</option></select></div>
+  <div class="set">Strateji ipucu her elde görünsün <select id="sTips"><option value="0">hayır</option><option value="1">evet</option></select></div>
+  <div class="row"><button data-close>Tamam</button></div>
+</div></div>
+<div class="modal" id="rulesModal"><div class="panel">
+  <h2>📖 Blackjack</h2>
+  <ul>
+    <li>Amaç: 21'i geçmeden krupiyeden yüksek toplam yapmak.</li>
+    <li>Sayı kartları kendi değerinde, J-Q-K <b>10</b>, As <b>1 ya da 11</b> sayılır.</li>
+    <li>İlk iki kartla 21 (<b>Blackjack</b>) bahsin <b>1,5 katını</b> kazandırır. Normal kazanç bahis kadardır, eşitlikte bahis geri döner.</li>
+    <li><b>Kart çek:</b> bir kart daha al. <b>Dur:</b> elini bırak.</li>
+    <li><b>İkiye katla:</b> bahsi iki katına çıkar, sadece bir kart daha al.</li>
+    <li><b>Böl:</b> aynı değerde iki kartı ayrı ellere ayır (en fazla 4 el). Bölünen Aslara birer kart verilir.</li>
+    <li><b>Pes et:</b> ilk iki karttan sonra bahsin yarısını geri alıp eli bırak.</li>
+    <li><b>Sigorta:</b> krupiyenin açık kartı As ise bahsin yarısı kadar sigorta alabilirsin; krupiyede Blackjack çıkarsa 2'ye 1 öder.</li>
+    <li>Krupiye 17'ye ulaşana kadar kart çeker (ayarlardan yumuşak 17 kuralı seçilebilir).</li>
+    <li>💡 düğmesi o el için matematiksel olarak en iyi hamleyi (temel strateji) söyler.</li>
+  </ul>
+  <div class="row"><button data-close>Tamam</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+/* ===================== BLACKJACK ===================== */
+const $=id=>document.getElementById(id);
+const SYM={S:'♠',H:'♥',D:'♦',C:'♣'};
+const RORD=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const START_BANK=1000,KEY='bj_state_v1',SKEY='bj_stats_v1',CKEY='bj_settings_v1';
+function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+let cfg=Object.assign({decks:6,h17:false,surrender:true,tips:false,sound:true},load(CKEY)||{});
+const defStats=()=>({hands:0,wins:0,losses:0,pushes:0,blackjacks:0,bestWin:0,maxBank:START_BANK,refills:0});
+let stats=Object.assign(defStats(),load(SKEY)||{});
+let G=Object.assign({bank:START_BANK,bet:0,lastBet:0,shoe:[],phase:'bet',hands:[],active:0,dealer:[],hole:true,insurance:0,msg:'',sub:''},load(KEY)||{});
+let busy=false,shown=new Set();   // shown: animasyonu oynatılmış kart kimlikleri
+
+/* ---------- kart ve değerler ---------- */
+const rank=c=>c.split('|')[0].slice(0,-1);
+const suit=c=>c.split('|')[0].slice(-1);
+const cval=c=>{const r=rank(c);return r==='A'?11:['J','Q','K','10'].includes(r)?10:+r};
+function total(cards){let t=0,a=0;for(const c of cards){t+=cval(c);if(rank(c)==='A')a++}while(t>21&&a){t-=10;a--}return {t,soft:a>0}}
+const isBJ=h=>h.cards.length===2&&total(h.cards).t===21&&!h.split;
+function newShoe(){
+  const s=[];let id=0;
+  for(let d=0;d<cfg.decks;d++)for(const su of 'SHDC')for(const r of RORD)s.push(r+su+'|'+(id++));
+  for(let i=s.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[s[i],s[j]]=[s[j],s[i]]}
+  return s;
+}
+function draw(){if(!G.shoe.length)G.shoe=newShoe();return G.shoe.pop()}
+const save=()=>store(KEY,G),saveStats=()=>store(SKEY,stats);
+
+/* ---------- ses ---------- */
+let AC=null;
+function tone(f,d,o={}){if(!cfg.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+  const t=AC.currentTime+(o.delay||0),os=AC.createOscillator(),g=AC.createGain();os.type=o.type||'triangle';os.frequency.setValueAtTime(f,t);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(o.vol||.12,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  os.connect(g).connect(AC.destination);os.start(t);os.stop(t+d+.05)}catch(e){}}
+const SFX={card:()=>tone(1400,.05,{type:'square',vol:.04}),chip:()=>{tone(2200,.04,{vol:.06});tone(1700,.05,{vol:.05,delay:.03})},
+  win:()=>[523,659,784].forEach((f,i)=>tone(f,.22,{delay:i*.08})),bj:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.3,{delay:i*.08,vol:.15})),
+  lose:()=>[392,330].forEach((f,i)=>tone(f,.25,{delay:i*.12})),push:()=>tone(600,.2)};
+function setSound(){$('soundBtn').textContent=cfg.sound?'🔊':'🔇'}
+
+/* ---------- çizim ---------- */
+const PIPS={2:[[50,18],[50,82]],3:[[50,18],[50,50],[50,82]],4:[[32,18],[68,18],[32,82],[68,82]],5:[[32,18],[68,18],[50,50],[32,82],[68,82]],
+  6:[[32,18],[68,18],[32,50],[68,50],[32,82],[68,82]],7:[[32,18],[68,18],[50,34],[32,50],[68,50],[32,82],[68,82]],
+  8:[[32,18],[68,18],[50,34],[32,50],[68,50],[50,66],[32,82],[68,82]],9:[[32,18],[68,18],[32,39],[68,39],[50,50],[32,61],[68,61],[32,82],[68,82]],
+  10:[[32,18],[68,18],[50,28.5],[32,39],[68,39],[32,61],[68,61],[50,71.5],[32,82],[68,82]]};
+const COURT={K:'♚︎',Q:'♛︎',J:'♞︎'};
+function cardHTML(c,extra=''){
+  const anim=shown.has(c)?'noanim':'';shown.add(c);
+  const r=rank(c),s=suit(c),y=SYM[s],red=s==='H'||s==='D';
+  let body;
+  if(r==='A')body=`<span class="ace">${y}</span>`;
+  else if(COURT[r]){const h=`<span class="g">${COURT[r]}</span><span class="s">${y}</span>`;body=`<div class="court"><div class="h">${h}</div><div class="h f">${h}</div></div>`}
+  else body=PIPS[+r].map(([x,yy])=>`<span class="pip${yy>50?' f':''}" style="left:${x}%;top:${yy}%">${y}</span>`).join('');
+  return `<div class="card ${red?'red':'blk'} ${anim} ${extra}"><span class="tl">${r}<i>${y}</i></span>${body}<span class="br">${r}<i>${y}</i></span></div>`;
+}
+function totalBadge(cards){const {t,soft}=total(cards);return t>21?{txt:t,cls:'bust'}:{txt:(soft&&t<21?`${t-10}/${t}`:t),cls:''}}
+function render(){
+  $('bank').textContent=G.bank.toLocaleString('tr-TR');$('bet').textContent=(G.phase==='bet'?G.bet:G.hands.reduce((a,h)=>a+h.bet,0)).toLocaleString('tr-TR');
+  $('shoeN').textContent=G.shoe.length+' kart';
+  // krupiye
+  const dh=G.dealer.map((c,i)=>i===1&&G.hole?`<div class="card back ${shown.has('hole'+c)?'noanim':''}"></div>`:cardHTML(c,i===1&&G.flipNow?'flip':''));
+  G.dealer.forEach((c,i)=>{if(i===1&&G.hole)shown.add('hole'+c)});G.flipNow=false;
+  $('dealer').innerHTML=dh.join('');
+  const dt=$('dTotal');
+  if(G.dealer.length){const vis=G.hole?[G.dealer[0]]:G.dealer;const b=totalBadge(vis);
+    dt.style.display='';dt.textContent=b.txt;dt.className='total '+b.cls+(!G.hole&&G.dealer.length===2&&total(G.dealer).t===21?' bj':'')}else dt.style.display='none';
+  // oyuncu elleri
+  $('hands').innerHTML=G.hands.map((h,i)=>{const b=totalBadge(h.cards);const bj=isBJ(h);
+    const res=h.result?`<span class="res ${h.result==='win'||h.result==='bj'?'win':h.result==='push'?'push':'lose'}">${{win:'Kazandı',bj:'Blackjack!',push:'Berabere',lose:'Kaybetti',bust:'Battı',surr:'Pes etti'}[h.result]}</span>`:'';
+    return `<div class="hand ${G.phase==='play'&&i===G.active&&G.hands.length>1?'active':''}">
+      <div class="cards">${h.cards.map(c=>cardHTML(c)).join('')}</div>
+      <div class="hb"><span class="total ${bj?'bj':b.cls}">${bj?'BJ':b.txt}</span><span class="chipv">🪙 ${h.bet}</span>${h.doubled?'<span>×2</span>':''}${res}</div></div>`}).join('');
+  $('msg').innerHTML=G.msg?`${G.msg}${G.sub?`<small>${G.sub}</small>`:''}`:'';
+  renderActions();
+}
+function renderActions(){
+  const A=$('actions'),chips=$('chips');let h='';
+  chips.style.display=G.phase==='bet'?'':'none';
+  document.querySelectorAll('.chip').forEach(b=>b.disabled=busy||+b.dataset.v>G.bank);
+  if(G.phase==='bet'){
+    h=`<button class="ghost" id="clrBtn" ${G.bet&&!busy?'':'disabled'}>Temizle</button>`+
+      (G.lastBet?`<button class="ghost" id="rebetBtn" ${busy||G.lastBet>G.bank?'disabled':''}>Aynı bahis (${G.lastBet})</button>`:'')+
+      `<button id="dealBtn" ${G.bet&&!busy?'':'disabled'}>Dağıt</button>`;
+    if(G.bank+G.bet<10)h=`<button id="refillBtn">Fişleri yenile (+${START_BANK})</button>`;
+  }else if(G.phase==='insurance'){
+    h=`<button class="ghost" id="noInsBtn">Sigorta yok</button><button id="insBtn" ${G.bank>=Math.floor(G.hands[0].bet/2)?'':'disabled'}>Sigorta al (${Math.floor(G.hands[0].bet/2)})</button>`;
+  }else if(G.phase==='play'){
+    const hd=G.hands[G.active],two=hd.cards.length===2;
+    h=`<button class="hit" data-a="hit">Kart çek</button><button class="stand" data-a="stand">Dur</button>`+
+      (two&&G.bank>=hd.bet?`<button class="dbl" data-a="double">İkiye katla</button>`:'')+
+      (canSplit()?`<button class="split" data-a="split">Böl</button>`:'')+
+      (canSurrender()?`<button class="surr" data-a="surrender">Pes et</button>`:'');
+  }else if(G.phase==='over'){
+    h=`<button id="nextBtn">Yeni el</button>`+(G.lastBet&&G.lastBet<=G.bank?`<button class="ghost" id="againBtn">Aynı bahisle dağıt (${G.lastBet})</button>`:'');
+  }
+  A.innerHTML=h;
+  A.querySelectorAll('button').forEach(b=>{if(busy)b.disabled=true});
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  on('clrBtn',()=>{G.bank+=G.bet;G.bet=0;save();render()});
+  on('rebetBtn',()=>{G.bank+=G.bet;G.bet=Math.min(G.lastBet,G.bank);G.bank-=G.bet;SFX.chip();save();render()});
+  on('dealBtn',deal);
+  on('refillBtn',()=>{G.bank+=START_BANK;stats.refills++;saveStats();save();toast(`${START_BANK} fiş eklendi`);render()});
+  on('insBtn',()=>insurance(true));on('noInsBtn',()=>insurance(false));
+  on('nextBtn',()=>{resetRound();render()});
+  on('againBtn',()=>{resetRound();G.bet=Math.min(G.lastBet,G.bank);G.bank-=G.bet;deal()});
+  A.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>action(b.dataset.a));
+  $('tip').innerHTML=(cfg.tips&&G.phase==='play')?`💡 Önerilen: <b>${advice()}</b>`:(G.phase==='bet'&&!G.bet?'Bahis için fişlere dokun':'');
+}
+
+/* ---------- oyun akışı ---------- */
+function resetRound(){G.phase='bet';G.hands=[];G.dealer=[];G.hole=true;G.insurance=0;G.msg='';G.sub='';G.active=0;G.bet=0;shown.clear();save()}
+async function deal(){
+  if(busy||G.phase!=='bet'||!G.bet)return;
+  if(G.shoe.length<cfg.decks*52*.25||!G.shoe.length){G.shoe=newShoe();toast('Kartlar karıştırıldı 🔀')}
+  busy=true;G.lastBet=G.bet;
+  G.hands=[{cards:[],bet:G.bet,done:false}];G.bet=0;G.dealer=[];G.hole=true;G.msg='';G.sub='';G.phase='dealing';shown.clear();
+  for(let k=0;k<4;k++){(k%2===0?G.hands[0].cards:G.dealer).push(draw());SFX.card();render();await sleep(330)}
+  busy=false;
+  if(rank(G.dealer[0])==='A'){G.phase='insurance';G.msg='Krupiyede As var';G.sub='Sigorta almak ister misin?';save();render();return}
+  await afterPeek();
+}
+async function insurance(take){
+  if(take){const v=Math.floor(G.hands[0].bet/2);G.bank-=v;G.insurance=v;SFX.chip()}
+  G.msg='';G.sub='';await afterPeek();
+}
+async function afterPeek(){
+  const up=cval(G.dealer[0]),dBJ=total(G.dealer).t===21;
+  if((up===10||up===11)&&dBJ){                          // krupiye blackjack'i kontrol eder
+    G.hole=false;G.flipNow=true;
+    if(G.insurance){G.bank+=G.insurance*3;G.sub=`Sigorta ödendi: +${G.insurance*2}`}
+    return settle();
+  }
+  if(G.insurance){G.sub='Krupiyede Blackjack yok, sigorta kaybedildi'}
+  if(isBJ(G.hands[0])){G.hole=false;G.flipNow=true;return settle()}
+  G.phase='play';G.active=0;save();render();
+}
+function canSplit(){
+  const h=G.hands[G.active];
+  return h&&h.cards.length===2&&cval(h.cards[0])===cval(h.cards[1])&&G.hands.length<4&&G.bank>=h.bet&&!(h.splitAce);
+}
+function canSurrender(){return cfg.surrender&&G.hands.length===1&&G.hands[0].cards.length===2&&!G.hands[0].split}
+async function action(a){
+  if(busy||G.phase!=='play')return;
+  const h=G.hands[G.active];
+  if(a==='hit'){h.cards.push(draw());SFX.card();
+    const t=total(h.cards).t;if(t>=21){h.done=true;render();await sleep(350);return next()}
+  }else if(a==='stand'){h.done=true;return next()}
+  else if(a==='double'){if(h.cards.length!==2||G.bank<h.bet)return;G.bank-=h.bet;h.bet*=2;h.doubled=true;h.cards.push(draw());SFX.chip();SFX.card();h.done=true;render();await sleep(450);return next()}
+  else if(a==='split'){if(!canSplit())return;
+    G.bank-=h.bet;const ace=rank(h.cards[0])==='A';
+    const nh={cards:[h.cards.pop()],bet:h.bet,split:true,splitAce:ace};h.split=true;h.splitAce=ace;
+    G.hands.splice(G.active+1,0,nh);SFX.chip();
+    busy=true;render();await sleep(250);
+    h.cards.push(draw());SFX.card();render();await sleep(300);
+    nh.cards.push(draw());SFX.card();busy=false;
+    if(ace){h.done=true;nh.done=true;render();await sleep(400);return finishPlayer()}
+    if(total(h.cards).t===21){h.done=true;render();await sleep(300);return next()}
+  }else if(a==='surrender'){if(!canSurrender())return;h.result='surr';h.done=true;G.bank+=Math.floor(h.bet/2);return finishPlayer()}
+  save();render();
+}
+async function next(){
+  while(G.active<G.hands.length&&G.hands[G.active].done)G.active++;
+  if(G.active<G.hands.length){
+    const h=G.hands[G.active];
+    if(h.cards.length===1){busy=true;render();await sleep(250);h.cards.push(draw());SFX.card();busy=false;if(total(h.cards).t===21){h.done=true;render();await sleep(300);return next()}}
+    save();render();return;
+  }
+  return finishPlayer();
+}
+async function finishPlayer(){
+  G.phase='dealer';busy=true;
+  G.hole=false;G.flipNow=true;SFX.card();render();await sleep(600);
+  const live=G.hands.some(h=>h.result!=='surr'&&total(h.cards).t<=21);
+  if(live){
+    for(;;){const {t,soft}=total(G.dealer);if(t<17||(t===17&&soft&&cfg.h17)){G.dealer.push(draw());SFX.card();render();await sleep(550)}else break}
+  }
+  busy=false;settle();
+}
+function settle(){
+  const d=total(G.dealer).t,dBJ=G.dealer.length===2&&d===21;
+  let net=0,anyWin=false,anyBJ=false,allLose=true;
+  for(const h of G.hands){
+    const t=total(h.cards).t,pBJ=isBJ(h)&&G.hands.length===1;
+    let pay=0;
+    if(h.result==='surr'){pay=Math.floor(h.bet/2);stats.losses++}
+    else if(t>21){h.result='bust';stats.losses++}
+    else if(pBJ&&!dBJ){h.result='bj';pay=h.bet+Math.floor(h.bet*1.5);stats.blackjacks++;stats.wins++;anyBJ=true}
+    else if(dBJ&&!pBJ){h.result='lose';stats.losses++}
+    else if(pBJ&&dBJ){h.result='push';pay=h.bet;stats.pushes++}
+    else if(d>21||t>d){h.result='win';pay=h.bet*2;stats.wins++}
+    else if(t===d){h.result='push';pay=h.bet;stats.pushes++}
+    else{h.result='lose';stats.losses++}
+    if(h.result!=='surr')G.bank+=pay;
+    net+=pay-h.bet;stats.hands++;
+    if(['win','bj'].includes(h.result))anyWin=true;
+    if(h.result!=='lose'&&h.result!=='bust'&&h.result!=='surr')allLose=false;
+  }
+  if(G.insurance){net+=dBJ?G.insurance*2:-G.insurance}
+  if(net>stats.bestWin)stats.bestWin=net;
+  if(G.bank>stats.maxBank)stats.maxBank=G.bank;
+  G.msg=anyBJ?`🎉 Blackjack! +${net}`:net>0?`Kazandın! +${net}`:net<0?`Kaybettin ${net}`:'Berabere';
+  if(net===0&&anyWin)G.msg='Başa baş';
+  if(!G.sub)G.sub=d>21?`Krupiye battı (${d})`:dBJ?'Krupiyede Blackjack':`Krupiye: ${d}`;
+  (anyBJ?SFX.bj:net>0?SFX.win:net<0?SFX.lose:SFX.push)();
+  G.phase='over';G.active=-1;saveStats();save();render();
+}
+
+/* ---------- temel strateji ---------- */
+function advice(){
+  const h=G.hands[G.active];if(!h)return'';
+  const up=cval(G.dealer[0]),{t,soft}=total(h.cards),two=h.cards.length===2,canD=two&&G.bank>=h.bet;
+  const D=x=>canD?'İkiye katla':x,in_=(...a)=>a.includes(up);
+  if(canSplit()){
+    const v=cval(h.cards[0]);
+    if(v===11||v===8)return'Böl';
+    if(v===9&&in_(2,3,4,5,6,8,9))return'Böl';
+    if(v===7&&up<=7)return'Böl';
+    if(v===6&&up<=6)return'Böl';
+    if(v===4&&in_(5,6))return'Böl';
+    if((v===2||v===3)&&up<=7)return'Böl';
+  }
+  if(canSurrender()&&!soft){if(t===16&&in_(9,10,11))return'Pes et';if(t===15&&up===10)return'Pes et'}
+  if(soft&&t<21){
+    if(t>=20)return'Dur';
+    if(t===19)return up===6?D('Dur'):'Dur';
+    if(t===18)return up<=6?D('Dur'):up<=8?'Dur':'Kart çek';
+    if(t===17)return in_(3,4,5,6)?D('Kart çek'):'Kart çek';
+    if(t===15||t===16)return in_(4,5,6)?D('Kart çek'):'Kart çek';
+    return in_(5,6)?D('Kart çek'):'Kart çek';
+  }
+  if(t>=17)return'Dur';
+  if(t>=13)return up<=6?'Dur':'Kart çek';
+  if(t===12)return in_(4,5,6)?'Dur':'Kart çek';
+  if(t===11)return D('Kart çek');
+  if(t===10)return up<=9?D('Kart çek'):'Kart çek';
+  if(t===9)return in_(3,4,5,6)?D('Kart çek'):'Kart çek';
+  return'Kart çek';
+}
+
+/* ---------- arayüz ---------- */
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2200)}
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+  const v=+b.dataset.v;if(G.phase!=='bet'||busy||v>G.bank)return;G.bank-=v;G.bet+=v;SFX.chip();save();render()});
+$('hintBtn').onclick=()=>{if(G.phase==='play')toast('💡 Önerilen: '+advice());else toast('İpucu, kartlar dağıtıldıktan sonra çalışır')};
+$('soundBtn').onclick=()=>{cfg.sound=!cfg.sound;store(CKEY,cfg);setSound()};
+function statTiles(){const t=(v,k)=>`<div class="tile"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+  const rate=stats.hands?Math.round(stats.wins/stats.hands*100):0;
+  return t(stats.hands,'Oynanan el')+t(stats.wins,'Kazanılan')+t(rate+'%','Kazanma')+t(stats.losses,'Kaybedilen')+t(stats.pushes,'Berabere')+
+    t(stats.blackjacks,'Blackjack')+t(stats.bestWin,'En büyük kazanç')+t(stats.maxBank.toLocaleString('tr-TR'),'En yüksek fiş')+t(stats.refills,'Fiş yenileme')}
+$('statsBtn').onclick=()=>{$('statsGrid').innerHTML=statTiles();$('statsModal').classList.add('show')};
+$('resetBtn').onclick=()=>{if(confirm('İstatistikler ve fişler sıfırlansın mı?')){stats=defStats();saveStats();G.bank=START_BANK;G.bet=0;resetRound();$('statsGrid').innerHTML=statTiles();render()}};
+$('rulesBtn').onclick=()=>$('rulesModal').classList.add('show');
+$('setBtn').onclick=()=>{$('sDecks').value=cfg.decks;$('sH17').value=cfg.h17?1:0;$('sSurr').value=cfg.surrender?1:0;$('sTips').value=cfg.tips?1:0;$('setModal').classList.add('show')};
+['sDecks','sH17','sSurr','sTips'].forEach(id=>$(id).onchange=()=>{
+  const nd=+$('sDecks').value;if(nd!==cfg.decks){cfg.decks=nd;G.shoe=[];toast('Yeni deste sayısı bir sonraki elde kullanılacak')}
+  cfg.h17=$('sH17').value==='1';cfg.surrender=$('sSurr').value==='1';cfg.tips=$('sTips').value==='1';store(CKEY,cfg);save();render()});
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.hasAttribute('data-close'))m.classList.remove('show')}));
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('.modal.show'))return;
+  const k=e.key.toLowerCase();
+  if(G.phase==='play'){const m={h:'hit',s:'stand',d:'double',p:'split'}[k];if(m)action(m)}
+  else if((k==='enter'||k===' ')&&G.phase==='bet'&&G.bet){e.preventDefault();deal()}
+  else if((k==='enter'||k===' ')&&G.phase==='over'){e.preventDefault();resetRound();render()}
+});
+
+/* yarım kalan el varsa: kart dağıtımı ortasında kapandıysa bahsi iade et */
+if(G.phase==='dealing'||G.phase==='dealer'){
+  if(G.phase==='dealing'){G.bank+=G.hands.reduce((a,h)=>a+h.bet,0);resetRound()}
+  else{G.dealer.forEach(c=>shown.add(c));finishPlayer()}
+}
+[...G.dealer,...G.hands.flatMap(h=>h.cards)].forEach(c=>shown.add(c));G.dealer.forEach(c=>shown.add('hole'+c));
+setSound();render();
+</script>
+
+<!-- Ana menüdeki "kim ne oynuyor" listesi için (internet yoksa oyun yine çalışır) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="platform.js"></script>
+<script>try{if(typeof Platform!=='undefined')Platform.presence('blackjack','Oynuyor')}catch(_){}</script>
+</body>
+</html>

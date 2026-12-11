@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c3a20">
+<title>Oyun Salonu</title>
+<style>
+:root{
+  --felt1:#1b6b3d;--felt2:#0c3a20;--panel:rgba(0,0,0,.30);--panel2:rgba(0,0,0,.45);
+  --text:#effbf4;--muted:#a9c9b6;--accent:#f5c542;--accentText:#1d1a0f;--line:rgba(255,255,255,.14);
+  --card:#fffdf6;--red:#cf1f2e;--blk:#15171a;--ok:#4ade80;--danger:#ef6461;
+}
+[data-theme=light]{
+  --felt1:#58b27c;--felt2:#2f8a55;--panel:rgba(255,255,255,.82);--panel2:rgba(255,255,255,.95);
+  --text:#12291c;--muted:#4e6b5a;--line:rgba(0,0,0,.12);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+html{background:var(--felt2)}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
+  background:radial-gradient(ellipse 120% 900px at 50% 0,var(--felt1),var(--felt2) 75%) no-repeat;min-height:100vh;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font-weight:600;background:var(--accent);color:var(--accentText)}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button.small{padding:5px 10px;font-size:13px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input{font:inherit;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);width:100%}
+.top{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:20px;flex:1}
+.brand span{color:var(--accent)}
+[data-theme=light] .brand span{color:#8a5a00}
+.iconbtn{padding:5px 10px;font-size:16px;line-height:1.2}
+main{max-width:1200px;margin:0 auto;padding:22px 16px 40px}
+.hero{text-align:center;margin:8px 0 26px}
+.hero h1{margin:0;font-size:clamp(30px,7vw,46px);letter-spacing:.5px}
+.hero p{margin:6px 0 0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+a.game{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);
+  border-radius:18px;overflow:hidden;transition:transform .15s,box-shadow .15s,border-color .15s}
+a.game:hover,a.game:focus-visible{transform:translateY(-4px);box-shadow:0 12px 28px rgba(0,0,0,.35);border-color:var(--accent);outline:none}
+.art{height:150px;position:relative;background:radial-gradient(ellipse at 50% 60%,rgba(255,255,255,.08),rgba(0,0,0,.25));display:flex;align-items:center;justify-content:center;overflow:hidden}
+.g-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.g-body h2{margin:0;font-size:20px}
+.g-body p{margin:0;color:var(--muted);font-size:14px;line-height:1.45;flex:1}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:11.5px;padding:3px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);font-weight:600}
+.play{margin-top:6px;align-self:flex-start;background:var(--accent);color:var(--accentText);border-radius:10px;padding:8px 16px;font-weight:700;font-size:14px}
+/* mini kartlar */
+.mc{position:absolute;width:62px;height:88px;border-radius:7px;background:var(--card);box-shadow:0 4px 12px rgba(0,0,0,.4);
+  font-family:Georgia,"Times New Roman",serif;color:var(--blk);border:1px solid rgba(0,0,0,.2)}
+.mc.r{color:var(--red)}
+.mc .i{position:absolute;top:5px;left:6px;font-size:14px;font-weight:700;line-height:.95;text-align:center}
+.mc .c{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px}
+.mc.back{background:repeating-linear-gradient(45deg,#8b1d2c 0 6px,#5d0f1b 6px 12px);border:3px solid #fff}
+.mc.blue{background:repeating-linear-gradient(45deg,#1f4fa0 0 6px,#173a78 6px 12px);border:3px solid #fff}
+/* çevrimiçi */
+.onchip{display:inline-flex;align-items:center;gap:7px;background:var(--panel2);color:var(--text);border:1px solid var(--line);
+  border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700}
+.onchip .pulse,.who .pulse{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:pl 1.8s infinite}
+@keyframes pl{70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+.onchip.zero .pulse{background:#94a3b8;animation:none}
+.hero .onchip{margin-top:14px;font-size:15px;padding:8px 16px}
+.gcount{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700;
+  padding:4px 9px;border-radius:99px;display:flex;align-items:center;gap:6px;z-index:2}
+.gcount:empty{display:none}
+.gcount i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+.modal.who{max-width:520px}
+.who h2{margin:0;flex:1}
+.wgroup{margin:12px 0 4px;font-size:13px;font-weight:800;letter-spacing:.3px;opacity:.8;display:flex;align-items:center;gap:8px}
+.wrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:rgba(0,0,0,.15);margin-bottom:6px}
+[data-theme=light] .wrow{background:#f1f5f2}
+.wrow .nm{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wrow .st{font-size:12.5px;opacity:.85;text-align:right}
+.wrow .rc{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:rgba(245,197,66,.2);padding:2px 6px;border-radius:6px;margin-left:4px}
+.wrow.me{outline:2px solid var(--accent)}
+.okrack{display:flex;gap:4px;padding:10px 12px 14px;border-radius:10px;background:linear-gradient(180deg,#6b4423,#4a2d15);box-shadow:0 6px 14px rgba(0,0,0,.4)}
+.okrack .ot{width:30px;height:42px;border-radius:5px;background:linear-gradient(180deg,#fffdf4,#f3ead2);border:1px solid #b8a984;box-shadow:0 2px 0 #a6946a;
+  font:800 22px Georgia,serif;display:flex;justify-content:center;padding-top:4px}
+.okrack .ot.gap{background:transparent;border:0;box-shadow:none;width:8px}
+.sword{position:absolute;right:16%;top:14px;font-size:30px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.bjchips{position:absolute;right:22%;bottom:16px;display:flex;flex-direction:column-reverse}
+.bjchips i{display:block;width:40px;height:11px;border-radius:50%/50%;border:2px dashed rgba(255,255,255,.8);margin-top:-4px;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.fcells{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
+.fcells span{width:26px;height:36px;border:2px dashed rgba(255,255,255,.35);border-radius:5px}
+.foot{margin-top:28px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+/* toast */
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;
+  display:none;z-index:60;max-width:90vw;text-align:center}
+/* yönetici paneli */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px;z-index:40}
+.modal{background:var(--felt2);border:1px solid var(--line);border-radius:18px;padding:18px;width:100%;max-height:92vh;overflow:auto;color:#effbf4}
+[data-theme=light] .modal{background:#fff;color:#12291c}
+.modal.admin{max-width:1000px;text-align:left}
+.adminhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.adminhead h2{margin:0;flex:1}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{background:transparent;color:inherit;border:1px solid var(--line);padding:7px 12px}
+.tabs button.on{background:var(--accent);color:var(--accentText)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--muted);font-size:14px}
+.aroom{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:rgba(0,0,0,.12)}
+[data-theme=light] .aroom{background:#f6f7f5}
+.aroom .top2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.aroom .gname{font-weight:800}
+.aroom .code{font-family:ui-monospace,Consolas,monospace;font-size:19px;letter-spacing:3px;color:var(--accent)}
+[data-theme=light] .aroom .code{color:#8a5a00}
+.ph{font-size:12px;padding:2px 8px;border-radius:99px;font-weight:700;background:#475569;color:#fff}
+.ph.playing{background:#16a34a}.ph.lobby{background:#2563eb}.ph.handover{background:#a16207}.ph.gameover{background:#6b7280}
+.badge{font-size:11px;padding:2px 7px;border-radius:99px;background:var(--accent);color:var(--accentText);font-weight:700}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.dot.off{background:var(--danger)}
+.tblwrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+.admin td,.admin th{text-align:left;font-size:13px;white-space:nowrap;padding:6px;border-bottom:1px solid var(--line)}
+.admin th{opacity:.75;font-weight:600;font-size:12px}
+.admin .ipc{font-family:ui-monospace,Consolas,monospace}
+.danger{background:#dc2626!important;color:#fff!important}
+.login{max-width:340px;margin:10px auto;display:flex;flex-direction:column;gap:10px}
+.warnbar{background:#7c2d12;color:#fff;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px;text-align:center}
+@media (max-width:520px){.art{height:130px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">🃏 Oyun <span>Salonu</span></div>
+  <button id="onBtn" class="onchip zero" title="Kim ne oynuyor?"><span class="pulse"></span><span id="onN">…</span></button>
+  <button id="adminBtn" class="ghost iconbtn" title="Yönetici">🛡️</button>
+  <button id="themeBtn" class="ghost iconbtn" title="Tema">☀️</button>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Bugün ne oynuyoruz?</h1>
+    <p>Bir oyun seç. Online oyunlarda oda kur, kodu arkadaşlarına gönder.</p>
+    <button id="onBtn2" class="onchip zero"><span class="pulse"></span><span id="onTxt">Çevrimiçi oyuncular yükleniyor…</span></button>
+  </div>
+
+  <div class="grid">
+    <a class="game" href="pisti.html">
+      <div class="art"><span class="gcount" data-g="pisti"></span>
+        <div class="mc back" style="transform:translate(-46px,6px) rotate(-14deg)"></div>
+        <div class="mc" style="transform:translate(0,-4px) rotate(-2deg)"><span class="i">J<br>♣</span><span class="c">♞</span></div>
+        <div class="mc r" style="transform:translate(44px,6px) rotate(12deg)"><span class="i">A<br>♥</span><span class="c">♥</span></div>
+      </div>
+      <div class="g-body">
+        <h2>Pişti</h2>
+        <p>Yerdeki kartı aynısıyla ya da valeyle al, tek kartı yakalarsan pişti yap.</p>
+        <div class="tags"><span class="tag">🌐 Online</span><span class="tag">2–4 kişi</span><span class="tag">🤖 Bot</span></div>
+        <span class="play">Oyna →</span>
+      </div>
+    </a>
+
+    <a class="game" href="king.html">
+      <div class="art"><span class="gcount" data-g="king"></span>
+        <div class="mc" style="transform:translate(-44px,8px) rotate(-12deg)"><span class="i">Q<br>♠</span><span class="c">♛</span></div>
+        <div class="mc r" style="transform:translate(0,-4px)"><span class="i">K<br>♥</span><span class="c">♚</span></div>
+        <div class="mc" style="transform:translate(44px,8px) rotate(12deg)"><span class="i">A<br>♣</span><span class="c">♣</span></div>
+      </div>
+      <div class="g-body">
+        <h2>King</h2>
+        <p>20 el boyunca cezalardan kaç, koz ellerinde puan topla. Klasik dört kişilik King.</p>
+        <div class="tags"><span class="tag">🌐 Online</span><span class="tag">4 kişi</span><span class="tag">🤖 Bot</span><span class="tag">💬 Sohbet</span></div>
+        <span class="play">Oyna →</span>
+      </div>
+    </a>
+
+    <a class="game" href="pisyedili.html">
+      <div class="art"><span class="gcount" data-g="pisyedili"></span>
+        <div class="mc r" style="transform:translate(-48px,8px) rotate(-14deg)"><span class="i">7<br>♥</span><span class="c">♥</span></div>
+        <div class="mc" style="transform:translate(-4px,-2px) rotate(-3deg)"><span class="i">7<br>♠</span><span class="c">♠</span></div>
+        <div class="mc r" style="transform:translate(42px,8px) rotate(10deg)"><span class="i">7<br>♦</span><span class="c">♦</span></div>
+      </div>
+      <div class="g-body">
+        <h2>Pis Yedili</h2>
+        <p>Rengine ya da sayısına uyan kartı at, 7 ile rakibe kart çektir. Elini ilk bitiren kazanır.</p>
+        <div class="tags"><span class="tag">🌐 Online</span><span class="tag">2–6 kişi</span><span class="tag">🤖 Bot</span></div>
+        <span class="play">Oyna →</span>
+      </div>
+    </a>
+
+    <a class="game" href="solitaire.html">
+      <div class="art"><span class="gcount" data-g="solitaire"></span>
+        <div class="mc blue" style="transform:translate(-48px,-14px)"></div>
+        <div class="mc blue" style="transform:translate(-48px,0)"></div>
+        <div class="mc" style="transform:translate(-48px,16px)"><span class="i">K<br>♠</span><span class="c">♠</span></div>
+        <div class="mc blue" style="transform:translate(22px,-8px)"></div>
+        <div class="mc r" style="transform:translate(22px,10px)"><span class="i">Q<br>♥</span><span class="c">♥</span></div>
+      </div>
+      <div class="g-body">
+        <h2>Solitaire</h2>
+        <p>Klasik tek kişilik Klondike. İpucu, geri alma ve istatistikler var.</p>
+        <div class="tags"><span class="tag">👤 Tek kişilik</span><span class="tag">İnternetsiz</span></div>
+        <span class="play">Oyna →</span>
+      </div>
+    </a>
+
+    <a class="game" href="freecell.html">
+      <div class="art"><span class="gcount" data-g="freecell"></span>
+        <div class="fcells"><span></span><span></span><span></span><span></span></div>
+        <div class="mc" style="transform:translate(-54px,22px) rotate(-4deg)"><span class="i">8<br>♣</span><span class="c">♣</span></div>
+        <div class="mc r" style="transform:translate(-2px,30px)"><span class="i">7<br>♦</span><span class="c">♦</span></div>
+        <div class="mc" style="transform:translate(50px,22px) rotate(4deg)"><span class="i">A<br>♠</span><span class="c">♠</span></div>
+      </div>
+      <div class="g-body">
+        <h2>FreeCell</h2>
+        <p>Dört boş hücreyi akıllıca kullanarak bütün kartları yığınlara diz. Neredeyse her oyun çözülebilir.</p>
+        <div class="tags"><span class="tag">👤 Tek kişilik</span><span class="tag">#️⃣ Numaralı oyunlar</span></div>
+        <span class="play">Oyna →</span>
+      </div>
+    </a>
+
+    <a class="game" href="blackjack.html">
+      <div class="art"><span class="gcount" data-g="blackjack"></span>
+        <div class="mc" style="transform:translate(-30px,4px) rotate(-10deg)"><span class="i">A<br>♠</span><span class="c">♠</span></div>
+        <div class="mc r" style="transform:translate(22px,0) rotate(8deg)"><span class="i">K<br>♥</span><span class="c">♚</span></div>
+        <div class="bjchips"><i style="background:#dc2626"></i><i style="background:#2563eb"></i><i style="background:#111827"></i></div>
+      </div>
+      <div class="g-body">
+        <h2>Blackjack</h2>
+        <p>21'i geçmeden krupiyeyi yen. Böl, ikiye katla, sigorta al; ipucu düğmesi en iyi hamleyi söyler.</p>
+        <div class="tags"><span class="tag">👤 Krupiyeye karşı</span><span class="tag">🪙 Sanal fiş</span></div>
+        <span class="play">Oyna →</span>
+      </div>
+    </a>
+
+    <a class="game" href="kilic.html">
+      <div class="art"><span class="gcount" data-g="kilic"></span>
+        <div class="mc back" style="transform:translate(-50px,6px) rotate(-12deg)"></div>
+        <div class="mc r" style="transform:translate(0,-2px)"><span class="i">Q<br>♥</span><span class="c">♛</span></div>
+        <div class="mc back" style="transform:translate(50px,6px) rotate(12deg)"></div>
+        <span class="sword">⚔️</span>
+      </div>
+      <div class="g-body">
+        <h2>Kılıç</h2>
+        <p>Bir kart seç, kartlar sırayla açılsın. Seçilen kart kimin önüne düşerse el onundur.</p>
+        <div class="tags"><span class="tag">👥 2 kişi, aynı cihaz</span><span class="tag">🍀 Şans oyunu</span></div>
+        <span class="play">Oyna →</span>
+      </div>
+    </a>
+
+    <a class="game" href="okey.html">
+      <div class="art"><span class="gcount" data-g="okey"></span>
+        <div class="okrack">
+          <span class="ot" style="color:#d98e04">7</span><span class="ot" style="color:#d98e04">8</span><span class="ot" style="color:#d98e04">9</span>
+          <span class="ot gap"></span>
+          <span class="ot" style="color:#1d4ed8">4</span><span class="ot" style="color:#dc2626">4</span><span class="ot" style="color:#111827">4</span>
+        </div>
+      </div>
+      <div class="g-body">
+        <h2>Okey</h2>
+        <p>Taşlarını per ve seri yap, 15. taşı ortaya atıp bitir. Gösterge, okey ve sahte okey kurallarıyla klasik okey.</p>
+        <div class="tags"><span class="tag">🌐 Online</span><span class="tag">4 kişi</span><span class="tag">🤖 Bot</span></div>
+        <span class="play">Oyna →</span>
+      </div>
+    </a>
+  </div>
+
+  <div class="foot">Online oyunlarda masayı kuran kişi oyunu yönetir; boş koltuklarda bilgisayar oynar.</div>
+</main>
+<div id="toast"></div>
+<div id="whoWrap"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script src="platform.js"></script>
+<script src="admin.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600)}
+window.toast=toast;
+function setTheme(t){document.documentElement.dataset.theme=t;$('#themeBtn').textContent=t==='dark'?'☀️':'🌙';lsSet('salon_theme',t)}
+setTheme(lsGet('salon_theme')||'dark');
+$('#themeBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+/* ================= ÇEVRİMİÇİ OYUNCULAR ================= */
+const GNAMES={pisti:'Pişti',king:'King',pisyedili:'Pis Yedili',solitaire:'Solitaire',freecell:'FreeCell',blackjack:'Blackjack',kilic:'Kılıç',okey:'Okey',menu:'Ana menüde'};
+const GICON={pisti:'🂡',king:'♚',pisyedili:'7️⃣',solitaire:'♠',freecell:'♣',blackjack:'🪙',kilic:'⚔️',okey:'🀄',menu:'🏠'};
+let ONLINE={},srvOffset=0,whoOpen=false;
+function esc(t){return String(t??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+/* Kişi başına tek kayıt: aynı kişinin birden çok sekmesi varsa oyundaki sekmeyi göster */
+function people(){
+  const now=Date.now()+srvOffset,by={};
+  for(const e of Object.values(ONLINE||{})){
+    if(!e||!e.uid||!e.t||now-e.t>150000)continue;            // 2,5 dk'dan eski kayıtlar sayılmaz
+    const cur=by[e.uid],score=x=>(x.game!=='menu'?1e13:0)+x.t;
+    if(!cur||score(e)>score(cur))by[e.uid]=e;
+  }
+  return Object.values(by);
+}
+function renderOnline(){
+  const ps=people(),n=ps.length;
+  $('#onN').textContent=n;
+  $('#onTxt').textContent=n?`Şu anda ${n} kişi çevrimiçi — kim ne oynuyor?`:'Şu anda kimse çevrimiçi değil';
+  ['#onBtn','#onBtn2'].forEach(id=>$(id).classList.toggle('zero',!n));
+  document.querySelectorAll('.gcount').forEach(el=>{
+    const k=ps.filter(p=>p.game===el.dataset.g).length;
+    el.innerHTML=k?`<i></i>${k} kişi oynuyor`:'';
+  });
+  if(whoOpen)renderWho();
+}
+function openWho(){whoOpen=true;renderWho()}
+function closeWho(){whoOpen=false;$('#whoWrap').innerHTML=''}
+function renderWho(){
+  const ps=people(),me=Platform._uid;
+  const order=['okey','pisti','king','pisyedili','solitaire','freecell','blackjack','kilic','okey','menu'];
+  const groups=order.map(g=>[g,ps.filter(p=>p.game===g).sort((a,b)=>String(a.room).localeCompare(String(b.room))||String(a.name).localeCompare(String(b.name),'tr'))]).filter(([,l])=>l.length);
+  const body=groups.length?groups.map(([g,l])=>`<div class="wgroup">${GICON[g]} ${GNAMES[g]} <span class="muted" style="font-weight:600">(${l.length})</span></div>`+
+    l.map(p=>`<div class="wrow ${p.uid===me?'me':''}"><span class="pulse" style="width:8px;height:8px;border-radius:50%;background:var(--ok)"></span>
+      <span class="nm">${esc(p.name)}${p.uid===me?' (sen)':''}</span>
+      <span class="st">${esc(p.status||'')}${p.room?`<span class="rc">${esc(p.room)}</span>`:''}</span></div>`).join('')).join('')
+    :'<div class="muted" style="text-align:center;padding:20px">Şu anda kimse çevrimiçi değil.</div>';
+  $('#whoWrap').innerHTML=`<div class="overlay" id="whoOv"><div class="modal who">
+    <div class="adminhead"><h2>🟢 Kim ne oynuyor?</h2><button class="ghost small" id="whoX">✕</button></div>
+    <div class="muted">${ps.length} kişi çevrimiçi · liste canlı güncellenir</div>${body}</div></div>`;
+  $('#whoX').onclick=closeWho;$('#whoOv').onclick=e=>{if(e.target.id==='whoOv')closeWho()};
+}
+$('#onBtn').onclick=openWho;$('#onBtn2').onclick=openWho;
+function startOnline(){
+  if(!Platform.configOk()){$('#onTxt').textContent='Çevrimiçi bilgi için internet gerekli';$('#onN').textContent='–';return}
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+    Platform.presence('menu','Ana menüde');
+    Platform.signIn().then(()=>{
+      const db=firebase.database();
+      db.ref('.info/serverTimeOffset').on('value',s=>{srvOffset=s.val()||0});
+      db.ref('online').on('value',s=>{ONLINE=s.val()||{};renderOnline()},e=>{$('#onTxt').textContent='Çevrimiçi bilgisi okunamadı (veritabanı kurallarını güncelle)'});
+      setInterval(renderOnline,30000);
+    }).catch(e=>{$('#onTxt').textContent='Bağlanılamadı'});
+  }catch(e){console.warn(e)}
+}
+startOnline();
+
+$('#adminBtn').onclick=()=>{if(typeof firebase==='undefined')return toast('Firebase yüklenemedi (internet bağlantısını kontrol et).');AdminPanel.open()};
+</script>
+</body>
+</html>

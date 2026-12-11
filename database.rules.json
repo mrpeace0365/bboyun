@@ -1,0 +1,125 @@
+{
+  "rules": {
+    "pisti": {
+      ".read": "auth != null && auth.token.email === 'mrpeace0365@gmail.com'",
+      "$room": {
+        ".write": "auth != null && ((data.child('meta/hostUid').val() === auth.uid && !newData.exists()) || auth.token.email === 'mrpeace0365@gmail.com')",
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && (!data.exists() || data.child('hostUid').val() === auth.uid)",
+          ".validate": "newData.child('hostUid').val() === auth.uid"
+        },
+        "public": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('pisti/' + $room + '/meta/hostUid').val() === auth.uid"
+        },
+        "hostState": {
+          ".read": "auth != null && root.child('pisti/' + $room + '/meta/hostUid').val() === auth.uid",
+          ".write": "auth != null && root.child('pisti/' + $room + '/meta/hostUid').val() === auth.uid"
+        },
+        "private": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && root.child('pisti/' + $room + '/meta/hostUid').val() === auth.uid"
+          }
+        },
+        "lobby": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && (auth.uid === $uid || root.child('pisti/' + $room + '/meta/hostUid').val() === auth.uid)"
+          }
+        },
+        "moves": {
+          ".read": "auth != null && root.child('pisti/' + $room + '/meta/hostUid').val() === auth.uid",
+          "$move": {
+            ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || root.child('pisti/' + $room + '/meta/hostUid').val() === auth.uid)"
+          }
+        }
+      }
+    },
+    "okey": {
+      ".read": "auth != null && auth.token.email === 'mrpeace0365@gmail.com'",
+      "$room": {
+        ".write": "auth != null && ((data.child('meta/hostUid').val() === auth.uid && !newData.exists()) || auth.token.email === 'mrpeace0365@gmail.com')",
+        "meta": {
+          ".read": "auth != null",
+          ".write": "auth != null && (!data.exists() || data.child('hostUid').val() === auth.uid)",
+          ".validate": "newData.child('hostUid').val() === auth.uid"
+        },
+        "public": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('okey/' + $room + '/meta/hostUid').val() === auth.uid"
+        },
+        "hostState": {
+          ".read": "auth != null && root.child('okey/' + $room + '/meta/hostUid').val() === auth.uid",
+          ".write": "auth != null && root.child('okey/' + $room + '/meta/hostUid').val() === auth.uid"
+        },
+        "private": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && root.child('okey/' + $room + '/meta/hostUid').val() === auth.uid"
+          }
+        },
+        "lobby": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && (auth.uid === $uid || root.child('okey/' + $room + '/meta/hostUid').val() === auth.uid)"
+          }
+        },
+        "moves": {
+          ".read": "auth != null && root.child('okey/' + $room + '/meta/hostUid').val() === auth.uid",
+          "$move": {
+            ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || root.child('okey/' + $room + '/meta/hostUid').val() === auth.uid)"
+          }
+        }
+      }
+    },
+    "king": {
+      "rooms": {
+        ".read": "auth != null && auth.token.email === 'mrpeace0365@gmail.com'",
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        }
+      }
+    },
+    "pisyedili": {
+      "rooms": {
+        ".read": "auth != null && auth.token.email === 'mrpeace0365@gmail.com'",
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        }
+      }
+    },
+    "ips": {
+      ".read": "auth != null && auth.token.email === 'mrpeace0365@gmail.com'",
+      ".write": "auth != null && auth.token.email === 'mrpeace0365@gmail.com'",
+      "$game": {
+        "$room": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        }
+      }
+    },
+    "giris": {
+      ".read": "auth != null && auth.token.email === 'mrpeace0365@gmail.com'",
+      ".write": "auth != null && auth.token.email === 'mrpeace0365@gmail.com'",
+      ".indexOn": [
+        "t"
+      ],
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid"
+      }
+    },
+    "online": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email === 'mrpeace0365@gmail.com'",
+      "$key": {
+        ".write": "auth != null && $key.beginsWith(auth.uid)",
+        ".validate": "newData.child('uid').val() === auth.uid"
+      }
+    }
+  }
+}
